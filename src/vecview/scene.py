@@ -7,6 +7,7 @@ against a camera on a private canvas, which is where every projection happens.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from vecview._solids import _SolidCanvas
 from vecview._tracks import Track
 from vecview._types import Array, Style
 from vecview.camera import Camera
+from vecview.projections import PerspectiveCamera
 
 
 def _grows(method: str, args: tuple[object, ...]) -> bool:
@@ -84,6 +86,8 @@ class Scene(_SolidDrawing):
         cameras: Named cameras the scene holds.
         pad: Default margin added around the fitted content.
         background: Default background fill, or ``None`` for a transparent document.
+        tolerance: Perspective curve approximation in SVG units, default 0.1.
+            Must exceed 0.01; parallel renderers do not use it.
     """
 
     def __init__(
@@ -93,6 +97,7 @@ class Scene(_SolidDrawing):
         cameras: Mapping[str, Camera] | None = None,
         pad: float = 26.0,
         background: str | None = None,
+        tolerance: float = 0.1,
     ) -> None:
         super().__init__()
         self.cameras: dict[str, Camera] = dict(cameras or {})
@@ -100,6 +105,9 @@ class Scene(_SolidDrawing):
         self.camera = camera
         self.pad = float(pad)
         self.background = background
+        if not math.isfinite(tolerance) or tolerance <= 0.01:
+            raise ValueError("tolerance must be finite and greater than 0.01 SVG units")
+        self.tolerance = float(tolerance)
 
     def __repr__(self) -> str:
         names = ", ".join(self.cameras)
@@ -143,7 +151,13 @@ class Scene(_SolidDrawing):
 
     def _blank(self, t: float = 0.0) -> Scene:
         active = self._active(t) if isinstance(self._active, Track) else self._active
-        return Scene(active, cameras=self.cameras, pad=self.pad, background=self.background)
+        return Scene(
+            active,
+            cameras=self.cameras,
+            pad=self.pad,
+            background=self.background,
+            tolerance=self.tolerance,
+        )
 
     def _still(self) -> list[_Call]:
         """The calls to render: a scene with tracks is drawn as it stands at ``t = 0``."""
@@ -151,10 +165,24 @@ class Scene(_SolidDrawing):
 
     def _project(self, camera: CameraRef | None) -> _SolidCanvas:
         """Replay every recorded call against a camera, on a fresh canvas."""
-        canvas = _SolidCanvas(self._view(camera))
+        view = self._view(camera)
+        if isinstance(view, PerspectiveCamera):
+            from vecview._perspective_solids import _PerspectiveSolidCanvas
+
+            canvas = _PerspectiveSolidCanvas(view, self.tolerance)
+        else:
+            canvas = _SolidCanvas(view)
         for method, args, kwargs, classes in self._still():
             canvas.classes = classes
             getattr(canvas, method)(*args, **kwargs)
+        if isinstance(view, PerspectiveCamera):
+            import numpy as np
+
+        if isinstance(view, PerspectiveCamera) and canvas.is_empty and not self.is_empty:
+            canvas._grow(np.array([[0.0, 0.0], [1.0, 1.0]]))
+        if isinstance(view, PerspectiveCamera) and not canvas.is_empty:
+            lo, hi = canvas.bbox()
+            canvas._grow(np.array([lo, np.maximum(hi, lo + 0.1)]))
         return canvas
 
     @property
@@ -222,7 +250,13 @@ class Scene(_SolidDrawing):
         The world-space arrays handed to :meth:`polygon` and friends are held by
         reference, not copied, so do not mutate them after adding.
         """
-        clone = Scene(camera, cameras=self.cameras, pad=self.pad, background=self.background)
+        clone = Scene(
+            camera,
+            cameras=self.cameras,
+            pad=self.pad,
+            background=self.background,
+            tolerance=self.tolerance,
+        )
         clone._log = list(self._log)
         return clone
 

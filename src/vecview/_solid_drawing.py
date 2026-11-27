@@ -54,7 +54,7 @@ class _SolidDrawing(_Drawing):
         stops: int = 9,
         **style: Style,
     ) -> None:
-        """A soft Gaussian spot lying in a world plane, as one gradient-filled polygon.
+        """A soft Gaussian spot lying in a world plane.
 
         The opacity follows ``exp(-(s/a)**2 - (t/b)**2)`` along the in-plane
         axes ``u`` and ``v``, so ``a`` and ``b`` are the ``1/e`` half-widths.  A
@@ -79,9 +79,9 @@ class _SolidDrawing(_Drawing):
             extent: Radius drawn, in half-widths.
             stops: Gradient stops sampling the profile; more is smoother.
 
-        Raises:
-            TypeError: For a camera that is not a :class:`ParallelCamera`; only
-                an affine projection maps a gradient through a plane exactly.
+        Under perspective the same profile is emitted as 256 nested opacity
+        contours, with edges bounded by ``Scene.tolerance`` and opacity steps
+        at most ``opacity / 256``. It remains non-occluding.
 
         Note that ``cairosvg`` renders a gradient *fill* correctly; it is a
         gradient *mask* that it silently drops.
@@ -115,6 +115,9 @@ class _SolidDrawing(_Drawing):
         **style: Style,
     ) -> None:
         """A sphere, drawn as its exact outline: one ``<circle>`` or ``<ellipse>``.
+
+        Perspective uses an exact silhouette ellipse when unclipped, bounded
+        curves when clipped, and analytic ray depths for visibility.
 
         A parallel projection maps a sphere onto an ellipse -- a circle for an
         orthographic camera, an ellipse for an oblique one -- so the outline is
@@ -314,6 +317,10 @@ class _SolidDrawing(_Drawing):
         **style: Style,
     ) -> None:
         """A tube of ``radius`` along a world-space curve -- a coil, a field line, a bond path.
+
+        Perspective draws a circular-radius world sweep: cylindrical segments,
+        spherical interior joins, and flat end disks. Parallel cameras retain
+        their existing wide-stroke representation.
 
         Drawn as wide strokes rather than as a mesh: for an orthographic
         camera, a tube projects to the curve thickened by the projected radius,

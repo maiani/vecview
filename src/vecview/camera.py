@@ -1,11 +1,11 @@
 """Cameras: world coordinates in, SVG user units out.
 
-Every camera here is a **parallel projection** -- the projection rays are all
+A **parallel projection** has rays that are all
 mutually parallel, so parallel world edges stay parallel on screen and no
 perspective distortion creeps into a lattice or a repeated texture.  That is the
 reason schematics of crystals and optical benches are conventionally drawn this
 way, and it is what makes an embedded plot an exact affine transform (see
-:meth:`Camera.plane_matrix`).
+:meth:`ParallelCamera.plane_matrix`).
 
 Parallel projections split into two families, and the distinction is worth
 keeping straight because the words are often used loosely:
@@ -21,8 +21,7 @@ Cavalier and cabinet projections are the common cases.
 :class:`ObliqueCamera` covers them.  Oblique is emphatically not axonometric,
 though both are parallel.
 
-The class hierarchy follows that split, and leaves room for the one projection
-this package does not implement.  The concrete projections live in
+The class hierarchy separates affine and projective cameras. Concrete projections live in
 :mod:`vecview.projections`; this module defines only what a camera *is*::
 
     Camera                    the projection contract, and nothing more
@@ -30,11 +29,11 @@ this package does not implement.  The concrete projections live in
     |   |                     position-independent
     |   +-- OrthographicCamera    axonometric, aimed by azimuth and elevation
     |   +-- ObliqueCamera         cavalier and cabinet
-    +-- PerspectiveCamera     not implemented; would subclass Camera directly
+    +-- PerspectiveCamera     pinhole: rays converge at the eye
 
 A perspective camera belongs on the second branch rather than under
-:class:`ParallelCamera`, because it is projective rather than affine.  It could
-still project points and report depth -- that is all :class:`Camera` promises --
+:class:`ParallelCamera`, because it is projective rather than affine.  It can
+project points and report depth -- that is all :class:`Camera` promises --
 but :meth:`ParallelCamera.direction`, :meth:`ParallelCamera.screen_basis`,
 :meth:`ParallelCamera.foreshortening` and :meth:`ParallelCamera.plane_matrix`
 would all be meaningless for it, since each assumes a screen offset that does

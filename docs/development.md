@@ -59,13 +59,17 @@ dimetric, and trimetric cases.
   edges of a faceted solid to ink, given which faces face the camera); `camera`
   and `projections` know projection; and `scene` and `animation`, with their
   private rendering modules (`_elements`, `_canvas`, `_solids`,
-  `_animation_svg`, `_animation_refs`), are the only code that touches
-  `svg.py`. Geometry that needs a camera to be computed does not belong in
-  `shapes`.
+  `_perspective_canvas`, `_perspective_solids`, `_animation_svg`,
+  `_animation_refs`), are the only code that touches `svg.py`. The perspective
+  numerics -- near-plane clipping, bounded conic sampling, ray intersections --
+  live in `_perspective` and `_perspective_surfaces`, without SVG. Geometry
+  that needs a camera to be computed does not belong in `shapes`.
 - **A scene records; a canvas projects.** Each public drawing method on `Scene`
   validates what it can without a camera and appends one record. Rendering
   replays the record onto a private canvas holding the camera, which is where
-  camera-dependent work and errors belong.
+  camera-dependent work and errors belong. Replay picks the canvas for the
+  camera's family once, parallel or perspective, so neither renderer's special
+  cases run under the other.
 - **Layers first.** A layer is depth-sorted only when it asks to be; see
   [Scenes](scenes.md#sorting-by-depth). Back-face culling of convex solids lives
   on `Camera`, not `Scene`.

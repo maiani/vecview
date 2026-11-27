@@ -1,7 +1,7 @@
 # Scenes and layers
 
 ```python
-Scene(camera=None, *, cameras=None, pad=26.0, background=None)
+Scene(camera=None, *, cameras=None, pad=26.0, background=None, tolerance=0.1)
 ```
 
 A `Scene` holds objects in world space and the cameras that look at them, the way
@@ -33,9 +33,10 @@ the defaults `render` uses, and plain attributes you can change later.
 
 Mistakes that do not depend on the camera — a footprint that crosses itself, a
 tube of one point, a highlight with no fill — raise where the call is made.
-Those that do — a plane seen edge-on, an arrow along the projection ray, a
-sphere under a camera that is not a `ParallelCamera` — raise when that camera
-renders.
+Camera-dependent validation happens at render time. Perspective clips native
+geometry before division and omits invisible or collapsed annotations.
+`tolerance` controls perspective curve approximation in SVG units; it must be
+finite and greater than `0.01`, and does not affect parallel rendering.
 
 ## The layer stack
 
@@ -195,13 +196,16 @@ scene.gaussian(
 )
 ```
 
-It is one polygon filled by a radial gradient mapped through the plane's affine
+With a parallel camera it is one polygon filled by a radial gradient mapped through the plane's affine
 transform, so it foreshortens with the plane — where nested translucent ellipses
 would take many elements and show their steps. The profile is shifted to reach
 exactly zero at `extent` half-widths (default `2`), where the polygon ends, so
 there is no rim. `u` and `v` must be perpendicular; `stops` samples the profile,
 and more is smoother. The `id` is required, because the gradient lands in
-`<defs>` as `{id}-profile`. Like `plane`, it needs a parallel camera.
+`<defs>` as `{id}-profile`. Perspective instead uses 256 nested contours whose
+composited opacity follows the same sampled profile, with opacity increments
+at most `opacity / 256` and curve error controlled by `tolerance`. The named
+object is then a group; no gradient is generated.
 
 The profile is faithful, so it reads more compact than a stack of nested
 translucent contours, which overweights the tails. Where two spots overlap, the
@@ -317,7 +321,15 @@ so curved solids have **exact, closed-form outlines**, and each is drawn as one:
   in a sorted layer, so that it passes over and under itself; neighbouring pieces overlap and each outline
   stops short of its body, so no seam shows.
 
-A sphere is one element and every other solid one `<g>`, so it is one object in
+Under perspective, unclipped spheres and eligible end disks remain exact ellipses;
+other conics become bounded paths. Visibility uses analytic ray intersections.
+Perspective tubes use circular world radii, cylindrical segments, spherical
+interior joins, and flat end disks; their chunk IDs remain unchanged. The parallel
+stroke approximation is retained for compatibility. Polygon, sphere, and frustum
+strokes follow their original boundaries rather than new clipping edges; tube
+strokes outline the retained sweep.
+
+A sphere is one element (a group when clipped) and every other solid one `<g>`, so it is one object in
 an editor and is clipped as one by [`sort_by_depth`](#sorting-by-depth). The
 exceptions are the pieces of a tube, each its own surface so that a tube can
 hide part of itself, and the slices of a [sliced cylinder](#long-objects).
@@ -421,8 +433,9 @@ vertices exactly where they meet, as every solid from
 
 `sphere_curve` draws a curve lying on a sphere — an equator, a meridian — split
 exactly where it passes behind the sphere, with the same `back` and `back_layer`.
-A point on the sphere faces the camera when `(p - center) · view ≥ 0`, and the
-curve is cut where that changes sign. `closed=True` joins the last point back to
+For parallel cameras a point faces the camera when `(p - center) · view ≥ 0`.
+Under perspective the condition is `(p - center) · (eye - center) ≥ radius²`;
+the sampled curve is split where that changes sign. `closed=True` joins the last point back to
 the first, as for a circle:
 
 ```python
@@ -614,14 +627,18 @@ Nothing is drawn: this package does not parse or embed foreign SVG. A consumer
 fills the group by `id`, normalizing its content to the unit square. See
 [Embedding a scene](embedding.md) for that side, and
 [`plane_matrix`](cameras.md#plane_matrix-flat-content-in-a-world-plane) for why
-the transform is exact. It needs a parallel camera.
+the parallel transform is exact. Perspective reserves the same ID but carries
+a unit-square homography and clipping metadata instead of an affine transform;
+see the [consumer contract](embedding.md#perspective-planes). A consumer must
+project supported vector content before appending it.
 
 - `origin` is the content's **top-left** corner, since SVG `y` grows downward.
 - `u_edge` runs along content `+x`, `v_edge` along content `+y` (downward). Their
   **lengths are the rectangle's extents** — they are not normalized.
 - The group joins the layer stack like anything else, so content in it can be
   drawn over the slab it lies on and under the beam that crosses it.
-- The rectangle grows the fitted viewBox, so inserted content is never clipped.
+- The retained rectangle grows the fitted viewBox. Perspective content is clipped
+  to the unit-square domain and near plane by the consumer.
 
 Choosing the edges is a real decision, and getting it wrong mirrors or inverts
 every label. The rule is in [Orientation](embedding.md#orientation).

@@ -159,12 +159,17 @@ def _import() -> tuple[Any, Any]:
 
 
 def resolve(
-    shapes: Sequence[Shape], *, resolution: float = 0.5, tuck: float = 0.4
+    shapes: Sequence[Shape],
+    *,
+    resolution: float = 0.5,
+    tuck: float = 0.4,
+    depth_scale: float | None = None,
 ) -> list[Visibility]:
     """Decide what of each shape is visible.
 
     Args:
         shapes: Every shape of one layer.
+        depth_scale: Relative depth scale for perspective visibility tolerances.
         resolution: Grid step, in screen units, of the depth contours traced
             where two surfaces are not both planar.
         tuck: How far, in screen units, a hidden surface is kept on under the
@@ -184,7 +189,7 @@ def resolve(
     # out over the same pixels and letting the background through.
     tucked = {k: regions[k].buffer(-tuck, quad_segs=2) for k in occluders}
     tree = shapely.STRtree([regions[k] for k in occluders])
-    span = _depth_span(shapes)
+    span = _depth_span(shapes) if depth_scale is None else depth_scale
     eps_surface, eps_line = 1e-9 * span, 1e-4 * span
 
     result = [Visibility() for _ in shapes]

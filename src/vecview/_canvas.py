@@ -338,7 +338,10 @@ class _Canvas:
             seqs = [seq for at, seq, _ in self.items if at == layer and seq in self._shapes]
             built = [(seq, self._shapes[seq]()) for seq in seqs]
             members = [(seq, shape) for seq, shape in built if shape is not None]
-            seen_all = resolve([shape for _, shape in members])
+            seen_all = resolve(
+                [shape for _, shape in members],
+                depth_scale=getattr(self, "_visibility_scale", None),
+            )
             for (seq, shape), seen in zip(members, seen_all, strict=True):
                 outcome[seq] = (shape, seen)
             self._paint_order(members, seen_all)

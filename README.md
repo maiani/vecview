@@ -56,9 +56,16 @@ degrees. The first argument of every drawing call is its layer. `cull=True`
 keeps only the walls this camera can see, and the viewBox is fitted to the
 content.
 
+Perspective renders native solids with near-plane clipping and analytic surface
+depths. `Scene(tolerance=0.1)` controls sampled curve accuracy in SVG units;
+orthographic and oblique output use their existing renderer. Embedded perspective
+planes carry a [consumer-readable homography](docs/embedding.md#perspective-planes);
+filling them requires a consumer that projects its supported vector content.
+
 ## Projections
 
-Five, all parallel, so parallel edges stay parallel:
+Five parallel projections preserve parallel edges; perspective makes distant
+objects smaller. The same recorded scene works with all six:
 
 | Camera | Foreshortening |
 | --- | --- |
@@ -67,8 +74,9 @@ Five, all parallel, so parallel edges stay parallel:
 | `OrthographicCamera(azim_deg, elev_deg, scale)` | trimetric, the general case |
 | `ObliqueCamera.cavalier(scale)` | front face true, depth `1.0` |
 | `ObliqueCamera.cabinet(scale)` | front face true, depth `0.5` |
+| `PerspectiveCamera(azim_deg, elev_deg, scale, distance=...)` | position-dependent |
 
-`foreshortening()` reports the ratios for any camera, and `axonometry()` names
+`foreshortening()` reports the ratios for any parallel camera, and `axonometry()` names
 the class an orthographic one falls into; both read the projection rather than
 how it was built. A scene records objects and holds named cameras, one active,
 as a 3D application does. It renders under any camera, byte-identical to building

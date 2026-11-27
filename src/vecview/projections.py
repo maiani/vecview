@@ -1,4 +1,4 @@
-"""The parallel projections this package ships.
+"""Concrete parallel and perspective projections.
 
 Two families, and the distinction is worth keeping straight because the words
 are often used loosely:
@@ -17,11 +17,14 @@ emphatically not axonometric, though both are parallel.
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 
 import numpy as np
 
-from vecview._types import Array, Point3
-from vecview.camera import ParallelCamera
+from vecview._types import Array, Point3, Points3
+from vecview._vec import as_points
+from vecview.camera import Camera, ParallelCamera
+from vecview.shapes import Face
 
 ISOMETRIC_ELEV_DEG = math.degrees(math.asin(math.tan(math.radians(30.0))))
 """Elevation at which all three axes foreshorten equally: 35.264...  degrees."""
@@ -224,9 +227,103 @@ class ObliqueCamera(ParallelCamera):
         return cls(scale, depth_ratio=0.5, angle_deg=angle_deg, origin=origin)
 
 
+class PerspectiveCamera(Camera):
+    """Pinhole projection aimed at ``origin`` from ``distance`` world units away.
+
+    Angles have the same meaning as :class:`OrthographicCamera`. ``scale`` is
+    SVG units per world unit in the target plane; increasing ``distance`` at
+    fixed scale approaches the corresponding orthographic view. ``near`` is
+    the positive forward distance of the clipping plane from the eye.
+
+    Direct point projection rejects points behind ``near``. Scenes clip their
+    geometry first, so changing cameras does not require clipping by the caller.
+    ``depth`` remains geometric, zero at the target plane and larger nearer.
+    """
+
+    def __init__(
+        self,
+        azim_deg: float,
+        elev_deg: float,
+        scale: float,
+        *,
+        distance: float,
+        near: float = 0.1,
+        origin: Point3 = (0.0, 0.0, 0.0),
+    ) -> None:
+        if np.shape(origin) != (3,):
+            raise ValueError("perspective origin must have three coordinates")
+        values = (azim_deg, elev_deg, scale, distance, near, *origin)
+        if not np.isfinite(values).all():
+            raise ValueError("perspective camera parameters must be finite")
+        if scale <= 0 or not 0 < near < distance:
+            raise ValueError("need scale > 0 and 0 < near < distance")
+        super().__init__(scale, origin)
+        self.azim_deg, self.elev_deg = float(azim_deg), float(elev_deg)
+        self.distance, self.near = float(distance), float(near)
+        az, el = np.radians([azim_deg, elev_deg])
+        self.right: Array = np.array([-np.sin(az), np.cos(az), 0.0])
+        self.up: Array = np.array([-np.cos(az) * np.sin(el), -np.sin(az) * np.sin(el), np.cos(el)])
+        self._view: Array = np.array([np.cos(az) * np.cos(el), np.sin(az) * np.cos(el), np.sin(el)])
+        self.eye: Array = self.origin + self.distance * self._view
+        self._screen: Array = np.array([self.right, -self.up])
+        self._focal = self.scale * self.distance
+
+    def __repr__(self) -> str:
+        return (
+            f"PerspectiveCamera(azim_deg={self.azim_deg:g}, elev_deg={self.elev_deg:g}, "
+            f"scale={self.scale:g}, distance={self.distance:g}, near={self.near:g})"
+        )
+
+    def depth(self, pts: Points3) -> Array:
+        """Signed geometric distance from the target plane, larger nearer."""
+        return (as_points(pts) - self.origin) @ self._view
+
+    def _z(self, pts: Points3) -> Array:
+        return self.distance - self.depth(pts)
+
+    def project(self, pts: Points3) -> Array:
+        """Project retained points; scene rendering clips before calling this."""
+        p = as_points(pts)
+        z = self._z(p)
+        if not np.isfinite(p).all() or np.any(z < self.near * (1 - 1e-10)):
+            raise ValueError("points must be finite and on or beyond the perspective near plane")
+        return self._focal * ((p - self.origin) @ self._screen.T) / z[:, None]
+
+    def visible(self, faces: Iterable[Face], *, tol: float = 0.0) -> list[Face]:
+        """Keep faces whose outward normal points toward the eye at that face."""
+        out = []
+        for face in faces:
+            toward = self.eye - face.points[0]
+            if np.dot(face.normal, toward) > tol * np.linalg.norm(toward):
+                out.append(face)
+        return out
+
+    def _q(self, pts: Points3) -> Array:
+        return self.distance / self._z(pts)
+
+    def _rays(self, xy: Array) -> Array:
+        """Directions with unit forward component; ray parameter is forward z."""
+        return -self._view + np.asarray(xy) @ self._screen / self._focal
+
+    def _differential(self, point: Point3) -> Array:
+        p = np.asarray(point) - self.origin
+        z = float(self._z([point])[0])
+        return self._focal * (self._screen / z + np.outer(self._screen @ p, self._view) / z**2)
+
+    def _plane(self, origin: Point3, u: Point3, v: Point3) -> Array:
+        """Homogeneous unit-square map, with forward distance as denominator."""
+        o = np.asarray(origin) - self.origin
+        edges = np.column_stack([u, v, o])
+        numerator = self._focal * self._screen @ edges
+        denominator = -self._view @ edges
+        denominator[2] += self.distance
+        return np.vstack([numerator, denominator])
+
+
 __all__ = [
     "ISOMETRIC_ELEV_DEG",
     "ISOMETRIC_RATIO",
     "ObliqueCamera",
     "OrthographicCamera",
+    "PerspectiveCamera",
 ]

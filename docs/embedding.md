@@ -53,13 +53,37 @@ transform = f"translate({dx:g} {dy:g}) scale({scale:g}) translate({-min_x:g} {-m
 Scale **uniformly**. A per-axis scale skews the projection and breaks the
 parallel-edge guarantee that made an orthographic camera worth having.
 
+## Perspective planes
+
+A parallel `Scene.plane` emits its existing affine group. Under perspective it
+emits an empty group with the same ID and these attributes:
+
+- `data-vecview-plane="projective-v1"` identifies this contract.
+- `data-homography` is a JSON 3-by-3 row-major matrix `H`.
+- `data-near` is the positive forward clipping distance.
+- `data-tolerance` is the scene's curve tolerance, in SVG units.
+
+For normalized source coordinates `(u, v)` in `[0, 1]²`, compute
+`(X, Y, Z) = H @ (u, v, 1)`. Clip to the unit square and `Z >= data-near`
+**before** dividing; the screen position is `(X/Z, Y/Z)`. The denominator is
+forward distance in world units, not an arbitrarily rescaled homogeneous value.
+Append projected geometry directly beneath the reserved group. It has no affine
+plane transform. Ancestor transforms from later document placement still apply.
+
+Ordinary SVG transforms cannot express this mapping. Consumers must convert their
+supported fills, strokes, and glyph outlines into projected vector paths, or
+report unsupported content. The group is retained even when the plane is fully
+clipped, allowing the same fill-by-ID operation to produce no visible content.
+VecView never parses foreign SVG, and the reserved group does not act as an
+opaque visibility surface. Content ordering remains explicit through layers.
+
 ## Orientation
 
 Which world directions to use for the content's axes is a genuine choice, and the
 failure mode is mirrored or upside-down text.
 
-**Content stays upright and unmirrored exactly when `a > 0` and `d > 0`** — its
-`+x` must project rightward and its `+y` downward:
+**Under a parallel camera, content stays upright and unmirrored exactly when
+`a > 0` and `d > 0`** — its `+x` must project rightward and its `+y` downward:
 
 ```python
 a, b, c, d, e, f = cam.plane_matrix(origin, u_edge, v_edge)
@@ -75,7 +99,7 @@ projects to screen-*left* (`cam.right = [-0.57, 0.82, 0]`), so using it for cont
 `+x` inverts the content. At that azimuth world `+y` projects rightward and world
 `+x` downward, so those are the axes to use.
 
-`Camera.screen_basis()` also satisfies the rule, but it is usually the wrong tool
+`ParallelCamera.screen_basis()` also satisfies the rule, but it is usually the wrong tool
 here: its edges project to *pure* screen axes by construction, so the content lands
 as an upright screen rectangle — in the plane geometrically, yet visually pasted on,
 with no foreshortening cue. Use it to *place* things in a plane, not to embed

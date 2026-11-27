@@ -7,6 +7,14 @@ All notable changes to this project are documented here, following
 
 ### Added
 
+- `PerspectiveCamera`, with target-plane scale, eye distance, near clipping,
+  position-dependent culling, and reciprocal-depth visibility. Recorded scenes,
+  parts, and animation frames share the static rendering path.
+- Perspective native solids and bounded conic outlines, world-radius tube sweeps,
+  and Gaussian opacity contours; `Scene(tolerance=0.1)` controls curve accuracy.
+  Parallel renderers retain their existing output.
+- Versioned projective metadata for reserved planes. Consumers project supported
+  vector content themselves; the producer remains independent.
 - `pivot="tip"` ends an arrow at its origin, on what it points at, for
   `arrow_shape`, `Scene.arrow`, and `Scene.arrow3d`.
 

@@ -37,6 +37,7 @@ from vecview.projections import (
     ISOMETRIC_RATIO,
     ObliqueCamera,
     OrthographicCamera,
+    PerspectiveCamera,
 )
 from vecview.scene import Part, Scene
 from vecview.shapes import (
@@ -75,6 +76,7 @@ __all__ = [
     "OrthographicCamera",
     "ParallelCamera",
     "Part",
+    "PerspectiveCamera",
     "Region",
     "Scene",
     "__version__",

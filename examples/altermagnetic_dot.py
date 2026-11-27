@@ -30,7 +30,7 @@ What it exercises, in one picture:
 * ``Scene.text`` anchored at world points, so labels follow the geometry, and
   ``class_`` on every kind of object (``.gate``, ``.lead``, ``.density``, ...);
 * objects and cameras kept apart: the scene is world-space throughout, so it is
-  built once and holds its four projections as named cameras, "main" active,
+  built once and holds its five projections as named cameras, "main" active,
   and each render picks one by name. The layout -- the wire runs, the legend
   frame -- was tuned for the main camera; the other projections show the same
   objects, not finished layouts, and the frame meets the ground symbol in some
@@ -41,7 +41,9 @@ typeset labels, reserve ``Scene.slot`` groups instead and let the tool that
 composes the page fill them with TeX fragments.
 
 Usage:
-    python examples/altermagnetic_dot.py [--projection {main,isometric,dimetric,cabinet,all}]
+    python examples/altermagnetic_dot.py [--projection NAME]
+
+NAME is main (the default), isometric, dimetric, cabinet, perspective, or all.
 """
 
 from __future__ import annotations
@@ -54,7 +56,15 @@ import cairosvg
 import numpy as np
 
 import vecview
-from vecview import Camera, ObliqueCamera, OrthographicCamera, Part, Scene, outlines
+from vecview import (
+    Camera,
+    ObliqueCamera,
+    OrthographicCamera,
+    Part,
+    PerspectiveCamera,
+    Scene,
+    outlines,
+)
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
@@ -481,6 +491,7 @@ PROJECTIONS: dict[str, Callable[[float], Camera]] = {
     "isometric": OrthographicCamera.isometric,
     "dimetric": OrthographicCamera.dimetric,
     "cabinet": ObliqueCamera.cabinet,
+    "perspective": lambda scale: PerspectiveCamera(35, 24, scale, distance=40),
 }
 
 

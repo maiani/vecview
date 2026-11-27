@@ -274,7 +274,7 @@ class _Drawing:
     ) -> None:
         """Reserve an empty group occupying a rectangle of a world plane.
 
-        The group carries the affine transform that maps content coordinates in
+        For a parallel camera the group carries the affine transform mapping coordinates in
         :math:`[0,1]^2` onto the projected rectangle, so flat SVG content sits
         *in* the plane -- correctly foreshortened and sheared -- rather than on
         top of the picture.  Nothing is drawn: this package does not parse or
@@ -295,8 +295,10 @@ class _Drawing:
                 the height.
             id: Handle a consumer uses to find and fill the group. Required.
 
-        See :meth:`Camera.plane_matrix` for the geometry, including why this is
-        exact for an orthographic camera and would not be for a perspective one.
+        Perspective cameras instead emit ``projective-v1`` metadata: a unit-square
+        homography, near distance, and curve tolerance. The consumer must convert
+        supported content to projected vector paths; an affine SVG transform
+        alone cannot express it. See the embedding guide for the contract.
         """
         self._add("plane", layer, origin, u_edge, v_edge, id=id, **style)
 

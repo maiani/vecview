@@ -1,9 +1,8 @@
 # Cameras
 
-Every camera here is a **parallel projection**: the rays are mutually parallel, so
-parallel world edges stay parallel on screen and no perspective distortion creeps
-into a lattice or a repeated texture. That single property is what the rest of the
-package leans on.
+Parallel cameras keep parallel world edges parallel on screen. Perspective
+cameras use rays through one eye, so more distant objects look smaller.
+Both render the same world-space scene.
 
 ```python
 cam = vecview.OrthographicCamera(azim_deg=35, elev_deg=24, scale=62)
@@ -23,8 +22,9 @@ holds any number of named cameras, and each renders the same objects.
 | **Trimetric** | all three differ | The general case, and what you get from arbitrary angles. Most freedom, least convention. |
 | **Cavalier** | front face true, depth `1.0` | Every edge measures true, which is convenient and looks too deep. |
 | **Cabinet** | front face true, depth `0.5` | Halving the depth is what makes cabinet look right where cavalier looks stretched. |
+| **Perspective** | depends on position | Distant objects look smaller; parallel lines may converge. |
 
-`foreshortening()` reports the three ratios for any camera, and
+`foreshortening()` reports the three ratios for any parallel camera, and
 `OrthographicCamera.axonometry()` names the class it falls into. Both read the
 projection itself rather than how it was constructed:
 
@@ -130,6 +130,37 @@ Oblique is **not** axonometric: its rays are not perpendicular to the projection
 plane, so no choice of azimuth and elevation reproduces it. It is still parallel,
 so every guarantee this package rests on continues to hold.
 
+## PerspectiveCamera
+
+```python
+cam = vecview.PerspectiveCamera(35, 24, 62, distance=40, near=0.1, origin=(0, 0, 0))
+scene.save("perspective.svg", camera=cam)
+```
+
+The angles locate the eye relative to `origin`, as for an orthographic camera.
+`distance` is the eye-to-origin distance in world units. `scale` is SVG units per
+world unit at the target plane; increasing distance at fixed scale approaches
+the corresponding orthographic view. `eye`, `right`, and `up` are world vectors.
+`scale > 0` and `0 < near < distance` are required; every parameter must be finite.
+
+`near` is measured forward from the eye. Direct `project`/`at` calls reject points
+before it. Scene rendering clips geometry before dividing: polygons retain holes
+and disconnected regions, lines retain separate runs, and curved solids retain
+only the visible side of the clipping plane. A scene whose geometry is entirely
+clipped renders an empty finite viewport; a scene with no authored geometry
+still raises. Text and slots disappear when their anchors are clipped.
+
+`depth` is geometric distance from the target plane, positive toward the eye.
+Visibility internally interpolates reciprocal forward distance, because geometric
+depth is not affine in screen coordinates. Layers and transparency keep their
+usual semantics; perspective does not enable sorting automatically.
+
+Native curve sampling uses `Scene(tolerance=0.1)` in SVG units (finite and greater
+than `0.01`). Exact sphere and end-disk ellipses stay native SVG when possible.
+Clipped conics and tube outlines use bounded paths. The visibility solver's
+separate 0.5-unit contour resolution still applies to curved intersections.
+Path subdivision raises `ValueError` if a 65,536-segment budget is exhausted.
+
 ## The hierarchy
 
 ```
@@ -137,7 +168,7 @@ Camera                    the projection contract, and nothing more
 ├── ParallelCamera        affine: screen offsets are position-independent
 │   ├── OrthographicCamera    axonometric, aimed by azimuth and elevation
 │   └── ObliqueCamera         cavalier and cabinet
-└── PerspectiveCamera     not implemented; would subclass Camera directly
+└── PerspectiveCamera     pinhole: rays converge at the eye
 ```
 
 `Camera` is abstract and promises only four things: `project`, `at`, `depth`, and
@@ -145,18 +176,17 @@ Camera                    the projection contract, and nothing more
 load-bearing rather than tidy-minded. `direction`, `screen_basis`,
 `foreshortening`, and `plane_matrix` all assume that a screen offset does not
 depend on *where* in the scene you are — true for a parallel projection, false
-for a perspective one. A future `PerspectiveCamera` would therefore hang off
+for a perspective one. `PerspectiveCamera` therefore subclasses
 `Camera` directly, and keeping those four one level down is what stops them from
 becoming a silent wrong answer.
 
 `visible` is abstract for the same reason: a parallel camera decides from a face's
 outward normal alone, while a perspective camera has to ask where the face *is*.
 
-The same line runs through a scene. Polygons, lines, faces, edges, text, and
-slots need only the `Camera` contract. The curved solids, `plane`, `gaussian`,
-`sphere_curve`, and `arrow(normal="camera")` rely on the affine map, as does
-exact visibility for anything but flat polygons, and they raise `TypeError` when
-rendered by any other camera.
+Scene rendering selects a canvas for the camera family once, then replays the
+same recorded operations. Perspective-specific clipping and conics do not run
+for parallel cameras. Custom non-parallel cameras still need a renderer for
+operations that require more than point projection.
 
 ## Projecting
 
@@ -252,9 +282,11 @@ What it does **not** do is resolve one object occluding another. That is the
     set to `Scene.faces(..., cull=True)` instead and let each camera decide when
     it renders.
 
-`faces_camera(normal)` is the single-normal form. It and `visible` take a `tol`;
-raise it above `0` to also drop faces seen so nearly edge-on that they project
-to slivers.
+`ParallelCamera.faces_camera(normal)` is the single-normal form for parallel views;
+perspective culling also needs where a face is, so use `visible(faces)` or the
+scene's `cull=True` there. Both `faces_camera` and `visible` take a `tol`; raise
+it above `0` to also drop faces seen so nearly edge-on that they project to
+slivers.
 
 ## A parallel projection of your own
 

@@ -36,9 +36,9 @@ clip path.
 ## Conventions
 
 - World coordinates are **right-handed `(x, y, z)` with `z` up**.
-- Every camera is a **parallel projection**, so parallel edges stay parallel and
-  no perspective distortion creeps into a lattice or a repeated texture. Pick from
-  isometric, dimetric, trimetric, cavalier, and cabinet.
+- Parallel cameras preserve parallel edges: isometric, dimetric, trimetric,
+  cavalier, and cabinet. `PerspectiveCamera` adds distance-dependent size;
+  scenes retain the same world-space definition for either family.
 - Screen coordinates are **SVG user units with `y` growing downward**.
   `Camera.project` has already applied that flip.
 - Angles are in **degrees** at the API surface, radians nowhere.
@@ -139,7 +139,7 @@ integration costs no import in either direction.
 
 ## Next
 
-- [Cameras](cameras.md) — the hierarchy, the five projections, `screen_basis`, culling
+- [Cameras](cameras.md) — the hierarchy, the six projections, `screen_basis`, culling
 - [Scenes and layers](scenes.md) — objects and cameras, the layer stack, embedded planes
 - [Shapes](shapes.md) — the world-space geometry catalogue
 - [Gallery](gallery.md) — the figures everyone draws, each from one script
