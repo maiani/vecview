@@ -5,6 +5,8 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-27
+
 ### Added
 
 - `Scene.line_arrow(layer, path, normal=..., head_w=..., head_len=..., at=1.0)`
@@ -14,7 +16,6 @@ All notable changes to this project are documented here, following
   the plane of `normal` or facing the camera. A curved arrow no longer needs a
   head faked with `arrow(shaft_w=0)` and a tangent worked out by hand, which
   also left a zero-width shaft in the polygon.
-
 - Python 3.15 is supported and tested in CI, beside 3.12 to 3.14. The
   development lock takes shapely 2.2, the first release with 3.15 wheels.
 
