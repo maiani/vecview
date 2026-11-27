@@ -245,9 +245,10 @@ anchor point with the given `normal`, and so foreshorten with the geometry they
 label. That is the reason to prefer them over a stroked line with a marker: an
 in-plane arrow on a slab face should compress as the slab does.
 
-`length` is measured tail-to-tip, and `head_len` back from the tip. `pivot="mid"`
-centres the arrow on `origin` instead of starting there — the natural choice for a
-texture of spins, where the anchor is a lattice site:
+`length` is measured tail-to-tip, and `head_len` back from the tip. `pivot="tip"`
+ends the arrow at `origin`, on what it points at, and `pivot="mid"` centres it
+there — the natural choice for a texture of spins, where the anchor is a lattice
+site. Any other `pivot` raises `ValueError`:
 
 ```python
 scene.polygon(

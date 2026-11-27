@@ -13,7 +13,7 @@ import numpy as np
 from vecview._drawing import _Drawing, _trackable
 from vecview._types import Point3, Points3, Style
 from vecview._vec import as_points, unit
-from vecview.shapes import Pivot
+from vecview.shapes import Pivot, arrow_tail
 
 
 def _check_highlight(style: Mapping[str, Style], highlight: str | None, *, needs_id: bool) -> None:
@@ -270,7 +270,7 @@ class _SolidDrawing(_Drawing):
         face it -- the back of the head, the tail of the shaft -- are drawn.
 
         Args:
-            origin: Tail of the arrow, or its midpoint when ``pivot="mid"``.
+            origin: The arrow's ``pivot`` point: its tail by default.
             direction: Direction the head points.
             length: Total length, tail to tip.
             shaft_r: Radius of the shaft.
@@ -282,10 +282,11 @@ class _SolidDrawing(_Drawing):
             **style: SVG presentation attributes.
 
         Raises:
-            ValueError: For a zero ``direction``.
+            ValueError: For a zero ``direction``, or an unknown ``pivot``.
         """
         if not unit(direction).any():
             raise ValueError("an arrow needs a non-zero direction")
+        arrow_tail(origin, unit(direction), length, pivot)  # rejects an unknown pivot here
         _check_highlight(style, highlight, needs_id=True)
         self._add(
             "arrow3d",

@@ -145,7 +145,7 @@ underscores map to SVG's hyphens: `stroke_width` → `stroke-width`,
 `fill_opacity` → `fill-opacity`, `text_anchor` → `text-anchor`.
 
 `arrow` draws [`arrow_shape`](shapes.md#arrows) as a polygon, taking the same
-arguments (including `pivot="tail"`) with one addition:
+arguments (including `pivot`) with one addition:
 `normal="camera"` turns the arrow about its own axis to show the widest face it
 can, so a spin along `z` reads from any viewpoint:
 

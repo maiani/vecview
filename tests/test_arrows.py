@@ -39,6 +39,15 @@ class TestArrowShape:
         pts = vecview.arrow_shape((1, 2, 3), (1, -1, 0), 4.0, normal, 0.2, 0.8, 0.6)
         assert_in_plane(pts, normal)
 
+    def test_tip_pivot_puts_the_tip_on_the_origin(self) -> None:
+        pts = vecview.arrow_shape((0, 0, 0), (1, 0, 0), 10.0, (0, 0, 1), 1, 3, 2, pivot="tip")
+        assert np.allclose(pts[3], 0.0), "the tip"
+        assert pts[:, 0].min() == pytest.approx(-10.0)
+
+    def test_an_unknown_pivot_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="pivot must be"):
+            vecview.arrow_shape((0, 0, 0), (1, 0, 0), 1.0, (0, 0, 1), 0.1, 0.3, 0.4, "top")
+
     def test_a_head_longer_than_the_arrow_is_clamped(self) -> None:
         """Otherwise the neck runs behind the tail and the polygon self-crosses."""
         pts = vecview.arrow_shape(
@@ -155,6 +164,32 @@ class TestDoubleArrowShape:
         # Along the arrow, the outline runs monotonically from one tip to the other.
         assert np.all(np.diff(pts[: half + 1, 0]) <= 1e-12)
         assert np.ptp(pts[:, 0]) == pytest.approx(2.0)
+
+
+def test_an_arrow_pivot_is_checked_where_the_call_is_made() -> None:
+    with pytest.raises(ValueError, match="pivot must be"):
+        Scene().arrow(
+            0,
+            (0, 0, 0),
+            (1, 0, 0),
+            1,
+            normal=(0, 0, 1),
+            shaft_w=0.1,
+            head_w=0.2,
+            head_len=0.2,
+            pivot="top",  # type: ignore[arg-type]
+        )
+    with pytest.raises(ValueError, match="pivot must be"):
+        Scene().arrow3d(
+            0,
+            (0, 0, 0),
+            (1, 0, 0),
+            1,
+            shaft_r=0.1,
+            head_r=0.2,
+            head_len=0.2,
+            pivot="top",  # type: ignore[arg-type]
+        )
 
 
 @pytest.fixture

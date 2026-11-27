@@ -13,8 +13,8 @@ from vecview._place import _Call, _moved, _placement
 from vecview._planar import check_holed_polygon
 from vecview._tracks import Track
 from vecview._types import Point3, Points3, Shape2, Shape3, Style
-from vecview._vec import as_points, as_rings, distinct
-from vecview.shapes import Face, Pivot, prism_faces
+from vecview._vec import as_points, as_rings, distinct, unit
+from vecview.shapes import Face, Pivot, arrow_tail, prism_faces
 
 if TYPE_CHECKING:
     from vecview._solid_drawing import Part
@@ -456,12 +456,14 @@ class _Drawing:
 
         Raises:
             ValueError: If ``normal="camera"`` and the arrow points along the
-                projection ray, where it has no face to show.
+                projection ray, where it has no face to show; and where the
+                call is made, if ``normal`` or ``pivot`` is not a name it takes.
 
         The remaining arguments are those of :func:`~vecview.shapes.arrow_shape`.
         """
         if isinstance(normal, str) and normal != "camera":
             raise ValueError(f"normal must be a vector or 'camera', got {normal!r}")
+        arrow_tail(origin, unit(direction), length, pivot)  # rejects an unknown pivot here
         self._add(
             "arrow",
             layer,

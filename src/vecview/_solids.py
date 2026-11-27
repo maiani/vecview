@@ -27,7 +27,7 @@ from vecview._occlusion import (
 from vecview._types import Array, Point3, Points3, Style
 from vecview._vec import as_points, basis_for, convex_hull, unit
 from vecview.camera import ParallelCamera
-from vecview.shapes import Face, Pivot, ellipse_shape
+from vecview.shapes import Face, Pivot, arrow_tail, ellipse_shape
 
 
 def _ball_axes(cam: ParallelCamera, radius: float) -> Array:
@@ -473,7 +473,7 @@ class _SolidCanvas(_Canvas):
         if not d.any():
             raise ValueError("an arrow needs a non-zero direction")
         base = style.pop("id", None)
-        tail = np.asarray(origin, dtype=np.float64) - (d * length / 2.0 if pivot == "mid" else 0.0)
+        tail = arrow_tail(origin, d, length, pivot)
         tip = tail + d * length
         neck = tail + d * max(length - head_len, 0.0)
 

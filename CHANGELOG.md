@@ -5,6 +5,17 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added
+
+- `pivot="tip"` ends an arrow at its origin, on what it points at, for
+  `arrow_shape`, `Scene.arrow`, and `Scene.arrow3d`.
+
+### Fixed
+
+- An unknown `pivot` raises `ValueError` where the call is made. Before, any
+  value but `"mid"` drew the arrow from its tail, so `pivot="tip"` silently put
+  the head past the point it was meant to touch.
+
 ## [0.6.0] - 2026-11-27
 
 ### Added

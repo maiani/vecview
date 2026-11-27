@@ -22,7 +22,21 @@ from vecview._vec import as_points, as_rings, basis_for, unit
 
 FaceName = Literal["-x", "+x", "-y", "+y", "-z", "+z"]
 
-Pivot = Literal["tail", "mid"]
+Pivot = Literal["tail", "mid", "tip"]
+
+# How far back from ``origin`` an arrow's tail lies, as a fraction of its length.
+_PIVOTS = {"tail": 0.0, "mid": 0.5, "tip": 1.0}
+
+
+def arrow_tail(origin: Point3, direction: Array, length: float, pivot: str) -> Array:
+    """Where an arrow along unit ``direction`` starts, ``origin`` being its ``pivot`` point.
+
+    Raises:
+        ValueError: If ``pivot`` is not ``"tail"``, ``"mid"``, or ``"tip"``.
+    """
+    if pivot not in _PIVOTS:
+        raise ValueError(f"pivot must be 'tail', 'mid', or 'tip', got {pivot!r}")
+    return np.asarray(origin, dtype=np.float64) - direction * length * _PIVOTS[pivot]
 
 
 def in_plane_dir(
@@ -464,18 +478,22 @@ def arrow_shape(
     """Flat arrow polygon in the plane through ``origin`` with the given normal.
 
     Args:
-        origin: Tail of the arrow, or its midpoint when ``pivot="mid"``.
+        origin: The arrow's ``pivot`` point: its tail by default.
         direction: Direction the head points.
         length: Total length, tail to tip.
         normal: Normal of the plane the arrow is drawn flat in.
         shaft_w: Width of the shaft.
         head_w: Width of the head at its widest.
         head_len: Length of the head, measured back from the tip.
-        pivot: Whether ``origin`` is the ``"tail"`` or the ``"mid"`` point.
+        pivot: Whether ``origin`` is the ``"tail"``, the ``"mid"`` point, or the
+            ``"tip"``, which puts the head on what the arrow points at.
+
+    Raises:
+        ValueError: If ``pivot`` is none of those.
     """
     d, n = unit(direction), unit(normal)
     s = unit(np.cross(n, d))
-    base = np.asarray(origin, dtype=np.float64) - (d * length / 2.0 if pivot == "mid" else 0.0)
+    base = arrow_tail(origin, d, length, pivot)
     tip = base + d * length
     neck = base + d * max(length - head_len, 0.0)
     return np.array(

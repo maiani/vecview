@@ -259,6 +259,14 @@ class TestArrow3d:
         (group,) = scene.render().elements or []
         assert all(el.id.startswith("a-head") for el in group.elements)
 
+    def test_a_tip_pivot_ends_the_arrow_at_its_origin(self) -> None:
+        cam = OrthographicCamera(35.0, 24.0, 10.0)
+        tipped, tailed = Scene(cam), Scene(cam)
+        kw = dict(shaft_r=0.05, head_r=0.15, head_len=0.3, id="a")
+        tipped.arrow3d(0, (0, 0, 0), (1, 0, 0), 1.0, pivot="tip", **kw)
+        tailed.arrow3d(0, (-1, 0, 0), (1, 0, 0), 1.0, **kw)
+        assert tipped.to_svg_document() == tailed.to_svg_document()
+
 
 class TestTube:
     def test_pieces_overlap_and_carry_suffixed_ids(self) -> None:
