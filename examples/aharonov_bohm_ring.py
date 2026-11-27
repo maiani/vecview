@@ -46,23 +46,18 @@ def electron_paths(scene: Scene) -> None:
         ("lower", (180, 360), "#2e86c1"),
     ):
         path = vecview.arc_shape((0, 0, T + 0.01), (1, 0, 0), (0, 1, 0), R_PATH, t0, t1, n=64)
-        scene.polyline(
-            20, path, stroke=colour, stroke_width=2.4, stroke_linecap="round", id=f"path-{name}"
-        )
         # A head halfway along, pointing the way the electron goes.
-        mid = len(path) // 2
-        scene.arrow(
+        scene.line_arrow(
             20,
-            path[mid],
-            path[mid + 1] - path[mid - 1],
-            0.32,
+            path,
             normal=(0, 0, 1),
-            shaft_w=0.0,
             head_w=0.24,
             head_len=0.32,
-            pivot="mid",
-            fill=colour,
-            id=f"head-{name}",
+            at=0.5,
+            stroke=colour,
+            stroke_width=2.4,
+            stroke_linecap="round",
+            id=f"path-{name}",
         )
 
 

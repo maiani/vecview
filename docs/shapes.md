@@ -292,9 +292,11 @@ scene.polygon(
 ```
 
 A two-point path gives exactly `arrow_shape`, and a `head_len` longer than the
-path is clamped the same way. Every point of the path must lie in the plane of
-`normal`. A path that bends tighter than half the shaft's width, or turns back on
-itself, raises `ValueError` rather than drawing a shaft that folds over.
+path is clamped the same way. For a stroked line with a head on it, whose width
+stays a screen stroke, use [`Scene.line_arrow`](scenes.md#world-space-calls).
+Every point of the path must lie in the plane of `normal`. A path that bends
+tighter than half the shaft's width, or turns back on itself, raises
+`ValueError` rather than drawing a shaft that folds over.
 
 ## Surfaces
 

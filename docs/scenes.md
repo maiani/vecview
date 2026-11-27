@@ -131,6 +131,7 @@ scene.polyline(layer, points3, back=None, **style)  # open path, fill="none" by 
 scene.faces(layer, faces, cull=False, **style)  # one polygon per Face, one style
 scene.text(layer, point3, s, dx=0, dy=0, size=22, **style)
 scene.arrow(layer, origin, direction, length, normal=..., shaft_w=..., head_w=..., head_len=...)
+scene.line_arrow(layer, path, normal=..., head_w=..., head_len=..., at=1.0, back=None, **style)
 scene.gaussian(layer, center, u, v, a, b, id=..., color=..., opacity=1.0, extent=2.0, stops=9)
 ```
 
@@ -157,6 +158,33 @@ The normal is resolved from the camera that renders, so
 Computing it yourself from `cam.view` bakes in one camera's answer — and for an oblique
 camera, `view` does not even give the widest face. An arrow pointing along the
 projection ray has no face to show and raises `ValueError`.
+
+`line_arrow` heads a stroked line: the line is a `polyline` in your style, and
+the head a flat triangle filled with its `stroke`, lying in the plane of
+`normal` or facing the camera as `arrow`'s does. The head takes `head_len` of
+the path's length and points along the path, so on a curve it follows the curve
+with no tangent to work out:
+
+```python
+flow = vecview.arc_shape((0, 0, 0), (1, 0, 0), (0, 1, 0), 2.0, 45, 135, n=24)
+scene.line_arrow(
+    16,
+    flow,
+    normal=(0, 0, 1),
+    head_w=0.4,
+    head_len=0.45,
+    stroke="crimson",
+    stroke_width=2.0,
+    id="circulation",
+)
+```
+
+`at` places the head as a fraction of the path's length: `1`, the default,
+puts its tip at the end, where the line stops at the head's base; `0.5`
+centres it halfway, the way a current is marked on a loop, and the line runs
+through it. The line keeps `id` and the head is `{id}-head`. Its width is a
+screen stroke, while [`path_arrow_shape`](shapes.md#curved-arrows) widens the
+path in world units, so its shaft foreshortens with the plane it lies in.
 
 `gaussian` draws a soft spot lying in a world plane, with opacity
 `exp(-(s/a)² - (t/b)²)` along the in-plane axes `u` and `v`:

@@ -13,7 +13,7 @@ from vecview._place import _Call, _moved, _placement
 from vecview._planar import check_holed_polygon
 from vecview._tracks import Track
 from vecview._types import Point3, Points3, Shape2, Shape3, Style
-from vecview._vec import as_points, as_rings
+from vecview._vec import as_points, as_rings, distinct
 from vecview.shapes import Face, Pivot, prism_faces
 
 if TYPE_CHECKING:
@@ -473,6 +473,62 @@ class _Drawing:
             head_w=head_w,
             head_len=head_len,
             pivot=pivot,
+            **style,
+        )
+
+    @_trackable
+    def line_arrow(
+        self,
+        layer: int,
+        path: Points3,
+        *,
+        normal: Point3 | Literal["camera"],
+        head_w: float,
+        head_len: float,
+        at: float = 1.0,
+        back: Mapping[str, Style] | None = None,
+        **style: Style,
+    ) -> None:
+        """A stroked line along ``path`` with a flat arrowhead on it.
+
+        The line is drawn as :meth:`polyline` draws it, in ``style``; the head
+        is a flat triangle filled with the line's ``stroke``, lying in the
+        plane with the given ``normal``, or facing the camera as
+        :meth:`arrow`'s does with ``normal="camera"``.  The head takes
+        ``head_len`` of the path's length and points along it, so on a curve
+        it follows the curve rather than a direction worked out by hand::
+
+            flow = vecview.arc_shape((0, 0, 0), (1, 0, 0), (0, 1, 0), 2.0, 45, 135)
+            scene.line_arrow(16, flow, normal=(0, 0, 1), head_w=0.4, head_len=0.45,
+                             stroke="crimson", stroke_width=2.0, id="circulation")
+
+        ``at`` places the head along the path, as a fraction of its length:
+        ``1`` (the default) puts its tip at the end, where the line stops at
+        the head's base; ``0.5`` centres it halfway, the way a current is
+        marked on a loop, with the line running through it.  An ``id`` names
+        the line, and ``{id}-head`` the head.  ``back`` styles the hidden parts
+        of the line in a sorted layer, as for :meth:`polyline`.
+
+        Raises:
+            ValueError: If the path has fewer than two distinct points, ``at``
+                lies outside ``[0, 1]``, or ``normal`` is a string other than
+                ``"camera"``.
+        """
+        if isinstance(normal, str) and normal != "camera":
+            raise ValueError(f"normal must be a vector or 'camera', got {normal!r}")
+        if not 0.0 <= at <= 1.0:
+            raise ValueError(f"at must lie between 0 and 1, got {at}")
+        if len(distinct(as_points(path))) < 2:
+            raise ValueError("line_arrow needs a path of at least two distinct points")
+        self._add(
+            "line_arrow",
+            layer,
+            path,
+            normal=normal,
+            head_w=head_w,
+            head_len=head_len,
+            at=at,
+            back=back,
             **style,
         )
 

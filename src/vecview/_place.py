@@ -113,6 +113,10 @@ _MOVES: dict[str, tuple[tuple[_Move, ...], dict[str, _Move]]] = {
         (_POINT, _VECTOR, _length),
         {"normal": _moved_normal, "shaft_w": _length, "head_w": _length, "head_len": _length},
     ),
+    "line_arrow": (
+        (_POINTS,),
+        {"normal": _moved_normal, "head_w": _length, "head_len": _length},
+    ),
     "gaussian": ((_POINT, _VECTOR, _VECTOR, _length, _length), {}),
     "sphere": ((_POINT, _length), {}),
     "cylinder": ((_POINT, _POINT, _length), {"r1": _length}),

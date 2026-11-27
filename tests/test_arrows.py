@@ -1,11 +1,13 @@
-"""Flat arrows -- straight, double-headed, and along a path -- checked as numbers."""
+"""Flat arrows -- straight, double-headed, along a path, and heading a line."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
+import svg
 
 import vecview
+from vecview import Camera, OrthographicCamera, Scene
 
 
 def assert_in_plane(pts: np.ndarray, normal: np.ndarray) -> None:
@@ -153,3 +155,112 @@ class TestDoubleArrowShape:
         # Along the arrow, the outline runs monotonically from one tip to the other.
         assert np.all(np.diff(pts[: half + 1, 0]) <= 1e-12)
         assert np.ptp(pts[:, 0]) == pytest.approx(2.0)
+
+
+@pytest.fixture
+def cam() -> Camera:
+    return OrthographicCamera(35.0, 24.0, 10.0)
+
+
+@pytest.fixture
+def scene(cam: Camera) -> Scene:
+    return Scene(cam)
+
+
+def drawn(scene: Scene) -> list[svg.Element]:
+    """The rendered elements, without the definitions."""
+    return [el for el in (scene.render().elements or []) if not isinstance(el, svg.Defs)]
+
+
+def xy(element: svg.Polygon | svg.Polyline) -> np.ndarray:
+    """An element's points as an ``(n, 2)`` array of screen coordinates."""
+    return np.array([(float(p.x), float(p.y)) for p in element.points or []])
+
+
+class TestLineArrow:
+    def test_at_the_end_the_line_stops_where_the_head_begins(
+        self, scene: Scene, cam: Camera
+    ) -> None:
+        path = [(0, 0, 0), (1, 0, 0), (2, 0, 0)]
+        scene.line_arrow(0, path, normal=(0, 0, 1), head_w=0.4, head_len=0.5, stroke="red", id="a")
+        expected = Scene(cam)
+        expected.polyline(0, [(0, 0, 0), (1, 0, 0), (1.5, 0, 0)], stroke="red", id="a")
+        expected.polygon(0, [(1.5, 0.2, 0), (2, 0, 0), (1.5, -0.2, 0)], fill="red", id="a-head")
+        assert scene.to_svg_document() == expected.to_svg_document()
+
+    def test_on_a_curve_the_head_follows_the_curve_to_its_end(self, cam: Camera) -> None:
+        flow = vecview.arc_shape((0, 0, 0), (1, 0, 0), (0, 1, 0), 2.0, 0, 90, n=90)
+        top = Scene(OrthographicCamera(0.0, 90.0, 1.0))
+        top.line_arrow(0, flow, normal=(0, 0, 1), head_w=0.2, head_len=0.3, stroke="red")
+        line, head = drawn(top)
+        assert isinstance(line, svg.Polyline) and isinstance(head, svg.Polygon)
+        tip = top.camera.project(flow[-1])
+        assert np.allclose(xy(head)[1], tip, atol=0.01)
+        neck = xy(line)[-1]
+        assert np.linalg.norm(neck - top.camera.project((0, 0, 0))) == pytest.approx(2.0, abs=0.01)
+        assert np.linalg.norm(neck - tip) == pytest.approx(0.3, abs=0.01), "head_len along it"
+
+    def test_halfway_the_head_is_centred_and_the_line_runs_through(self, scene: Scene) -> None:
+        path = [(0, 0, 0), (2, 0, 0)]
+        scene.line_arrow(0, path, normal=(0, 0, 1), head_w=0.4, head_len=0.5, at=0.5, stroke="k")
+        line, head = drawn(scene)
+        whole = Scene(scene.camera)
+        whole.polyline(0, path, stroke="k")
+        assert line == drawn(whole)[0]
+        mid = scene.camera.project((1, 0, 0))
+        corners = xy(head)
+        assert np.allclose((corners[0] + corners[2]) / 2 + (corners[1] - mid), mid, atol=0.02)
+
+    def test_a_head_longer_than_the_path_is_all_head(self, scene: Scene) -> None:
+        scene.line_arrow(0, [(0, 0, 0), (1, 0, 0)], normal=(0, 0, 1), head_w=0.4, head_len=3.0)
+        (head,) = drawn(scene)
+        assert isinstance(head, svg.Polygon)
+
+    def test_camera_normal_shows_the_full_head_width(self, scene: Scene, cam: Camera) -> None:
+        path = [(0, 0, 0), (0, 0, 2)]
+        scene.line_arrow(0, path, normal="camera", head_w=0.5, head_len=0.4, stroke="k")
+        _, head = drawn(scene)
+        corners = xy(head)
+        assert np.linalg.norm(corners[0] - corners[2]) == pytest.approx(0.5 * cam.scale, abs=0.02)
+
+    def test_the_head_takes_the_line_colour_and_opacity(self, scene: Scene) -> None:
+        scene.line_arrow(
+            0,
+            [(0, 0, 0), (2, 0, 0)],
+            normal=(0, 0, 1),
+            head_w=0.4,
+            head_len=0.5,
+            stroke="#c00",
+            stroke_opacity=0.5,
+            opacity=0.8,
+            stroke_dasharray="2 1",
+        )
+        _, head = drawn(scene)
+        assert (head.fill, head.fill_opacity, head.opacity) == ("#c00", 0.5, 0.8)
+        assert head.stroke_dasharray is None
+
+    def test_rejects_a_head_along_its_normal(self, scene: Scene) -> None:
+        scene.line_arrow(0, [(0, 0, 0), (0, 0, 1)], normal=(0, 0, 1), head_w=0.2, head_len=0.2)
+        with pytest.raises(ValueError, match="along normal"):
+            scene.render()
+
+    def test_moves_with_a_part(self, scene: Scene, cam: Camera) -> None:
+        part = vecview.Part()
+        part.line_arrow(0, [(0, 0, 0), (1, 0, 0)], normal=(0, 0, 1), head_w=0.2, head_len=0.2)
+        scene.place(0, part, at=(0, 1, 0), rotate=((0, 0, 1), 90), scale=2)
+        expected = Scene(cam)
+        expected.line_arrow(0, [(0, 1, 0), (0, 3, 0)], normal=(0, 0, 1), head_w=0.4, head_len=0.4)
+        assert scene.to_svg_document() == expected.to_svg_document()
+
+    @pytest.mark.parametrize(
+        ("path", "kwargs", "match"),
+        [
+            ([(0, 0, 0), (0, 0, 0)], {}, "two distinct points"),
+            ([(0, 0, 0), (1, 0, 0)], {"at": 1.5}, "between 0 and 1"),
+            ([(0, 0, 0), (1, 0, 0)], {"normal": "viewer"}, "camera"),
+        ],
+    )
+    def test_is_checked_where_it_is_made(self, path: list, kwargs: dict, match: str) -> None:
+        args = {"normal": (0, 0, 1), "head_w": 0.2, "head_len": 0.2, **kwargs}
+        with pytest.raises(ValueError, match=match):
+            Scene().line_arrow(0, path, **args)

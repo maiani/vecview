@@ -43,7 +43,7 @@ from vecview._occlusion import (
 )
 from vecview._place import _Frame
 from vecview._types import Array, Point3, Points3, Shape2, Shape3, Style
-from vecview._vec import as_points, as_rings, basis_for, convex_hull, unit
+from vecview._vec import as_points, as_rings, basis_for, convex_hull, cut_polyline, distinct, unit
 from vecview.camera import Camera, ParallelCamera
 from vecview.shapes import Face, Pivot, arrow_shape, prism_faces
 
@@ -615,6 +615,45 @@ class _Canvas:
             normal = self._facing_normal(direction)
         shape = arrow_shape(origin, direction, length, normal, shaft_w, head_w, head_len, pivot)
         self.polygon(layer, shape, **style)
+
+    def line_arrow(
+        self,
+        layer: int,
+        path: Points3,
+        *,
+        normal: Point3 | Literal["camera"],
+        head_w: float,
+        head_len: float,
+        at: float = 1.0,
+        back: Mapping[str, Style] | None = None,
+        **style: Style,
+    ) -> None:
+        """A stroked line along ``path`` with a flat head on it, ``at`` along its length."""
+        pts = distinct(as_points(path))
+        length = float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
+        half = min(head_len, length) / 2
+        middle = min(max(at * length, half), length - half)
+        before, neck = cut_polyline(pts, middle - half)
+        _, tip = cut_polyline(pts, middle + half)
+        if isinstance(normal, str):
+            normal = self._facing_normal(tip - neck)
+        across = np.cross(unit(normal), tip - neck)
+        if float(np.linalg.norm(across)) < 1e-12 * max(float(np.linalg.norm(tip - neck)), 1.0):
+            raise ValueError("line_arrow: the head points along normal, so it has no width")
+        side = unit(across) * head_w / 2
+        base = style.pop("id", None)
+        head: dict[str, Style] = {"fill": style["stroke"]} if "stroke" in style else {}
+        if "opacity" in style:
+            head["opacity"] = style["opacity"]
+        if "stroke_opacity" in style:
+            head["fill_opacity"] = style["stroke_opacity"]
+        if base is not None:
+            style["id"], head["id"] = base, f"{base}-head"
+        # At the end the line stops at the head's base; elsewhere it runs through.
+        line = before if middle + half >= length else pts
+        if len(line) > 1:
+            self.polyline(layer, line, back=back, **style)
+        self.polygon(layer, np.array([neck + side, tip, neck - side]), **head)
 
     def _facing_normal(self, direction: Point3) -> Array:
         """Normal of the plane through ``direction`` that shows the widest arrow.

@@ -112,6 +112,9 @@ World-space calls on `Scene`:
 - `arrow(..., normal="camera")` turns an arrow about its own axis to show its
   widest face, resolved by the camera that renders, so every camera sees it. An explicit
   normal also works.
+- `line_arrow(layer, path, ...)` puts a flat head on a stroked line, at its end
+  or partway along (`at=0.5`), pointing along the path, so a curve needs no
+  tangent worked out by hand.
 - `silhouette(layer, solid)` fills the projected convex hull of a solid as one
   polygon. Drawn in the wall colour under the cap, it removes the hairline seams
   between per-wall polygons.

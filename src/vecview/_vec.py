@@ -28,6 +28,30 @@ def as_points(pts: Points3) -> Array:
     return a
 
 
+def distinct(pts: Array) -> Array:
+    """``pts`` without a point that repeats the one before it."""
+    return pts[np.r_[True, np.any(np.diff(pts, axis=0) != 0, axis=1)]]
+
+
+def cut_polyline(pts: Array, distance: float) -> tuple[Array, Array]:
+    """The part of a polyline up to ``distance`` along it, and the point there.
+
+    ``pts`` has no repeated consecutive points; a distance past either end is
+    clamped to it.
+    """
+    steps = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    run = np.r_[0.0, np.cumsum(steps)]
+    at = min(max(float(distance), 0.0), float(run[-1]))
+    k = int(np.searchsorted(run, at, side="right"))  # the first vertex past ``at``
+    if k >= len(pts):
+        return pts.copy(), pts[-1].copy()
+    t = (at - run[k - 1]) / steps[k - 1]
+    if t == 0.0:
+        return pts[:k].copy(), pts[k - 1].copy()
+    point = pts[k - 1] + (pts[k] - pts[k - 1]) * t
+    return np.vstack([pts[:k], point]), point
+
+
 def as_rings(shape: Shape2 | Shape3, dim: int) -> list[Array]:
     """Normalize a region or plain ring, refusing ambiguous lists of rings."""
     if isinstance(shape, Region):
