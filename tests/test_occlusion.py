@@ -318,3 +318,59 @@ class TestFewerClipPaths:
         )
         floor = by_id(s.render())["floor"]
         assert isinstance(floor, svg.Polygon) and floor.clip_path == "url(#floor-visible)"
+
+
+def test_face_planes_keep_mixed_polygon_order_and_span_a_collapsed_quad():
+    from vecview._canvas import _spanning_corners
+    from vecview.shapes import Face
+
+    rings = [
+        [(0, 0), (2, 0), (1, 1)],
+        [(0, 0), (0, 0), (1, 1), (-1, 1)],
+        [(0, 0), (1, 0), (2, 1), (1, 3), (0, 1)],
+        [(0, 0), (2, 0), (2, 1), (0, 1)],
+    ]
+    faces = [
+        Face("face", np.column_stack((ring, np.full(len(ring), z))), np.array([0, 0, 1]))
+        for z, ring in enumerate(rings)
+    ]
+    corners = _spanning_corners(faces)
+    expected = [[0, 1, 2], [0, 2, 3], [0, 1, 3], [0, 1, 2]]
+    for selected, face, indices in zip(corners, faces, expected, strict=True):
+        np.testing.assert_array_equal(selected, face.points[indices])
+
+
+@pytest.mark.parametrize("offset, clipped", [(0.0, True), (1e8, False)])
+def test_overlapping_cylinders_with_and_without_usable_depth_planes(offset, clipped):
+    drawing = Scene(OrthographicCamera(30, 20, 25))
+    drawing.sort_by_depth(1)
+    for i, name in enumerate(("rear", "front")):
+        x = offset + 0.1 * i
+        drawing.cylinder(1, (x, 0, 0), (x, 0, 1), 0.5, fill="black", id=name)
+
+    # At the large offset the projected planes fall below the existing
+    # determinant tolerance. Both cylinders are still drawn in depth order.
+    groups = [el for el in drawing.render().elements if isinstance(el, svg.G)]
+    assert [group.id for group in groups] == ["rear", "front"]
+    assert groups[0].clip_path == ("url(#rear-visible)" if clipped else None)
+    assert groups[1].clip_path is None
+
+
+def test_planar_depth_bound_keeps_crossings_ties_and_curved_pairs():
+    from vecview._occlusion import Piece, Surface, _possible_fronts
+
+    outline = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
+    region = shapely.Polygon(outline)
+    planes = [(0, 0, 0), (0, 0, -2), (1, 0, 0), (0, 0, 1e-9), None]
+    surfaces = {
+        i: Surface([Piece(outline, lambda xy: np.zeros(len(xy)), plane)], opaque=True)
+        for i, plane in enumerate(planes)
+    }
+    regions = dict.fromkeys(surfaces, region)
+    pairs = [(0, 4), (0, 1), (0, 2), (0, 3), (1, 0)]
+    assert _possible_fronts(shapely, pairs, surfaces, regions, 1e-9, 0.4) == [
+        (0, 4),
+        (0, 2),
+        (0, 3),
+        (1, 0),
+    ]

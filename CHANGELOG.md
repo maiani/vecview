@@ -5,6 +5,8 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+Planned version: 0.7.0 (beta).
+
 ### Added
 
 - `PerspectiveCamera`, with target-plane scale, eye distance, near clipping,
@@ -18,7 +20,24 @@ All notable changes to this project are documented here, following
 - `pivot="tip"` ends an arrow at its origin, on what it points at, for
   `arrow_shape`, `Scene.arrow`, and `Scene.arrow3d`.
 
+### Changed
+
+- Drawing signatures on scenes and parts accept animation tracks, including
+  tracks for individual coordinates in a point or path.
+- Depth sorting solves convex face planes on demand and batches depth comparisons
+  across overlapping curved surfaces. Parallel cameras test face orientation in
+  batches, and planar pairs with no possible occlusion skip polygon intersection.
+- Animated SVG export reuses copies of shared numeric point lists, speeds up
+  copying plain polygons and polylines, and computes
+  per-stretch size statistics only when `Animation.breakdown()` is called.
+
 ### Fixed
+
+- A perspective camera retains a sphere's visible cap when its tangent circle
+  lies before the near plane. Distant spheres keep their projected radius and
+  ray intersections as the camera approaches an orthographic view.
+- Clipped polygons preserve stroke joins, caps, and dashes on their original
+  edges. A supplied `fill_rule` no longer causes a duplicate-keyword error.
 
 - An unknown `pivot` raises `ValueError` where the call is made. Before, any
   value but `"mid"` drew the arrow from its tail, so `pivot="tip"` silently put

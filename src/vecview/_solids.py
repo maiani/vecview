@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import svg
 
-from vecview._canvas import _Canvas, _coverage, _parallel
+from vecview._canvas import _Canvas, _coverage, _parallel, _span_batch
 from vecview._elements import _ellipse_axes, _ellipse_element, _named, _num, _path, _points, _slug
 from vecview._occlusion import (
     Piece,
@@ -27,7 +27,7 @@ from vecview._occlusion import (
 from vecview._types import Array, Point3, Points3, Style
 from vecview._vec import as_points, basis_for, convex_hull, unit
 from vecview.camera import ParallelCamera
-from vecview.shapes import Face, Pivot, arrow_tail, ellipse_shape
+from vecview.shapes import Pivot, arrow_tail, ellipse_shape
 
 
 def _ball_axes(cam: ParallelCamera, radius: float) -> Array:
@@ -113,30 +113,34 @@ def _frustum_outline(
     return commands
 
 
-def _frustum_faces(a: Array, b: Array, r0: float, r1: float, n: int = 32) -> list[Face]:
-    """A frustum as a convex polyhedron circumscribing it, for occlusion only.
+@functools.cache
+def _ring_samples(n: int) -> tuple[Array, Array]:
+    angles = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    return np.cos(angles), np.sin(angles)
 
-    Circumscribed rather than inscribed, so the facets cover the exact outline
-    that is drawn rather than falling a sliver short of it.
-    """
+
+def _frustum_geometry(
+    a: Array, b: Array, r0: float, r1: float, n: int = 32
+) -> tuple[Array, Array, Array]:
+    """Vertices, spanning corners, and outward normals of the circumscribed occlusion hull."""
     axis = b - a
     along = unit(axis)
     e1, e2 = basis_for(axis)
-    t = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    cosines, sines = _ring_samples(n)
     grow = 1.0 / math.cos(math.pi / n)
-    ring = grow * (np.outer(np.cos(t), e1) + np.outer(np.sin(t), e2))
+    ring = grow * (np.outer(cosines, e1) + np.outer(sines, e2))
     bottom, top = a + r0 * ring, b + r1 * ring
     length = float(np.linalg.norm(axis))
-    faces: list[Face] = []
-    for i in range(n):
-        j = (i + 1) % n
-        radial = unit(ring[i] + ring[j])
-        normal = unit(radial * length + along * (r0 - r1))
-        faces.append(Face(f"side-{i}", np.array([bottom[i], bottom[j], top[j], top[i]]), normal))
-    faces.append(Face("-axis", bottom[::-1].copy(), -along))
-    if r1 > 0:
-        faces.append(Face("+axis", top.copy(), along))
-    return faces
+    next_ring = np.roll(ring, -1, axis=0)
+    radial = ring + next_ring
+    radial /= np.linalg.norm(radial, axis=1)[:, None]
+    sides = radial * length + along * (r0 - r1)
+    sides /= np.linalg.norm(sides, axis=1)[:, None]
+    quads = np.stack((bottom, np.roll(bottom, -1, axis=0), np.roll(top, -1, axis=0), top), axis=1)
+    caps = [bottom[::-1], top] if r1 > 0 else [bottom[::-1]]
+    normals = np.vstack([sides, -along, along] if r1 > 0 else [sides, -along])
+    corners = np.vstack((_span_batch(quads), _span_batch(np.stack(caps))))
+    return np.vstack((bottom, top)), corners, normals
 
 
 class _SolidCanvas(_Canvas):
@@ -421,8 +425,8 @@ class _SolidCanvas(_Canvas):
             pieces = []
             for a, b, r0, r1 in parts:
                 along = unit(b - a) * grow
-                faces = _frustum_faces(a - along, b + along, r0 + grow, r1 + grow)
-                if piece := self._convex_piece(faces):
+                geometry = _frustum_geometry(a - along, b + along, r0 + grow, r1 + grow)
+                if piece := self._convex_planes(*geometry):
                     pieces.append(piece)
             return Surface(pieces, opaque, pad) if pieces else None
 

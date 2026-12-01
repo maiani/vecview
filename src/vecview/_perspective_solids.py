@@ -21,7 +21,7 @@ from vecview._perspective import (
     sphere_limb,
     sphere_outline,
 )
-from vecview._perspective_canvas import _PerspectiveCanvas
+from vecview._perspective_canvas import _clipped_paths, _PerspectiveCanvas
 from vecview._perspective_surfaces import (
     end_ellipse,
     end_outline,
@@ -68,10 +68,9 @@ class _PerspectiveSolidCanvas(_PerspectiveCanvas):
             self._grow(np.array([xy - reach, xy + reach]))
         else:
             limb = sphere_limb(self.cam, c, radius, self._curve_error)
-            children: list[svg.Element] = [svg.Path(d=_path([outline], closed=True), stroke="none")]
-            if limb:
-                children.append(svg.Path(d=_path(limb), fill="none"))
-            element = svg.G(elements=children, **attrs)
+            element = _clipped_paths(
+                _path([outline], closed=True), _path(limb) if limb else None, attrs
+            )
         self._emit(layer, element, self._depth([c]))
         opaque, pad = _coverage(style)
         self._shape(

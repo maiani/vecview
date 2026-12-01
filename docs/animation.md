@@ -97,8 +97,11 @@ turntable = Track(lambda t: vecview.OrthographicCamera(azim_deg=36 * t, elev_deg
 scene = vecview.Scene(turntable)
 ```
 
-Type hints do not say all this yet: apart from `place`, each call's signature
-names the plain value, so a static type checker flags a track the call accepts.
+Drawing signatures describe the value a track supplies. For example, a
+`Track[tuple[float, float, float]]` can supply a sphere's center and a
+`Track[float]` can supply its radius. A type checker flags a `Track[str]`
+passed as the radius. A point can also mix fixed and moving coordinates,
+as in `scene.sphere(0, (x, 0, 0), 0.25)` with `x = Track(lambda t: t)`.
 
 ## Frame callbacks
 
@@ -280,7 +283,8 @@ what changes, heaviest first:
 A stretch with as many contents as there are frames changes in every frame,
 and its bytes are what each frame redraws: fewer points in a shape, fewer
 frames, or moving what changes rarely to a layer of its own are the remedies.
-The breakdown renders the animation to find out, as `render` does. Most hosts
+Requesting a breakdown renders the animation and measures the stored stretches.
+Ordinary SVG export skips those measurements. Most hosts
 serve SVG gzipped, which shrinks repeated markup several times over.
 
 ## Cost

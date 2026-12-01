@@ -455,3 +455,36 @@ def test_a_breakdown_says_where_the_bytes_go():
     assert ball.bytes > floor.bytes
     report = str(breakdown)
     assert report.startswith("4 frames,") and "4 contents" in report
+
+
+def test_frame_copies_preserve_point_aliases_and_detach_mutable_coordinates():
+    from vecview._animation_refs import namespace
+
+    shared = svg.Point(1.0, 2.0)
+    line = svg.Polyline(points=[shared, shared])
+    polygon = svg.Polygon(points=[shared, svg.Point(3.0, 4.0)])
+    line_copy, polygon_copy = namespace([line, polygon], "0", set())
+    copied = line_copy.points[0]
+    assert copied is line_copy.points[1] and copied is polygon_copy.points[0]
+    copied.x = 5.0
+    assert shared.x == 1.0
+
+    # A caller's additional point state takes the ordinary deepcopy path.
+    shared.notes = ["anchor"]
+    (annotated,) = namespace([line], "1", set())
+    annotated.points[0].notes.append("moved")
+    assert shared.notes == ["anchor"]
+
+
+def test_frame_polygons_keep_shared_lists_and_custom_state():
+    from vecview._animation_refs import namespace
+
+    points = [svg.Point(1.0, 2.0)]
+    polygon = svg.Polygon(points=points, fill="red")
+    line = svg.Polyline(points=points)
+    line.note = {"owner": line, "outline": polygon}
+    shape, stroke = namespace([polygon, line], "0", set())
+    assert shape.points is stroke.points and shape.points is not points
+    assert stroke.note["owner"] is stroke and stroke.note["outline"] is shape
+    shape.points.append(svg.Point(0.0, 0.0))
+    assert len(points) == 1

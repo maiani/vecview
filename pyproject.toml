@@ -84,7 +84,7 @@ select = ["B", "E", "F", "I", "N", "RUF", "S", "UP"]
 "examples/**" = ["ANN", "S101"]
 
 [tool.ty.src]
-include = ["src"]
+include = ["src", "tests/typing"]
 
 [tool.coverage.run]
 branch = true

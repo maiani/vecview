@@ -33,13 +33,11 @@ from vecview._line_art import feature_lines
 from vecview._occlusion import (
     Line,
     Piece,
-    Plane,
     Shape,
     Surface,
     Visibility,
     planar_depth,
     plane_through,
-    planes_through,
 )
 from vecview._place import _Frame
 from vecview._types import Array, Point3, Points3, Shape2, Shape3, Style
@@ -83,13 +81,26 @@ def _parallel(cam: Camera, what: str) -> ParallelCamera:
     return cam
 
 
-def _spanning(points: Array) -> Array:
-    """Three corners of a planar polygon that span it as widely as its first edge allows."""
-    first, second = points[0], points[1]
-    if not np.any(second != first):
-        second = points[2]
-    away = np.linalg.norm(np.cross(second - first, points - first), axis=1)
-    return np.array([first, second, points[int(np.argmax(away))]])
+def _spanning_corners(faces: Sequence[Face]) -> Array:
+    """Three widely spanning corners per face, including collapsed cone quads."""
+    groups: dict[int, list[int]] = {}
+    for i, face in enumerate(faces):
+        groups.setdefault(len(face.points), []).append(i)
+    corners = np.empty((len(faces), 3, 3))
+    for indices in groups.values():
+        points = np.stack([faces[i].points for i in indices])
+        corners[indices] = _span_batch(points)
+    return corners
+
+
+def _span_batch(points: Array) -> Array:
+    """Three spanning corners for each ring in a batch of equal-size faces."""
+    first = points[:, 0]
+    second = np.where(np.any(points[:, 1] != first, axis=1)[:, None], points[:, 1], points[:, 2])
+    edges = points - first[:, None]
+    area = np.linalg.norm(np.cross((second - first)[:, None], edges), axis=2)
+    third = points[np.arange(len(points)), area.argmax(axis=1)]
+    return np.stack((first, second, third), axis=1)
 
 
 def _coverage(style: Mapping[str, Style]) -> tuple[bool, float]:
@@ -225,36 +236,42 @@ class _Canvas:
 
     def _convex_piece(self, faces: Sequence[Face]) -> Piece | None:
         """A convex solid: depth is the nearest of its front faces' planes."""
+        points = np.vstack([face.points for face in faces])
+        return self._convex_planes(
+            points, _spanning_corners(faces), [face.normal for face in faces]
+        )
+
+    def _convex_planes(self, points: Array, corners: Array, normals: Points3) -> Piece | None:
+        """Check face eligibility now and solve the surviving planes on first depth query."""
         cam = _parallel(self.cam, "resolve occlusion")
-        screen = cam.project(np.vstack([face.points for face in faces]))
-        # A plane per face, from three corners that span it -- which survives a
-        # quad collapsed to a triangle at a cone's apex.
-        corners = np.array([_spanning(face.points) for face in faces])
         flat = corners.reshape(-1, 3)
-        planes = planes_through(cam.project(flat).reshape(-1, 3, 2), cam.depth(flat).reshape(-1, 3))
-        front: list[Plane] = []
-        rear: list[Plane] = []
-        for face, plane in zip(faces, planes, strict=True):
-            if plane is not None:
-                (front if cam.faces_camera(face.normal) else rear).append(plane)
-        if not front:
+        screen = cam.project(flat).reshape(-1, 3, 2)
+        matrices = np.concatenate((screen, np.ones((*screen.shape[:2], 1))), axis=2)
+        scale = max(float(np.abs(screen).max()), 1.0)
+        valid = np.abs(np.linalg.det(matrices)) > 1e-9 * scale**2
+        facing = cam._facing_mask(np.asarray(normals, dtype=float)[valid])
+        if not facing.any():
             return None
-        near, far = np.array(front), np.array(rear) if rear else np.zeros((0, 3))
-        size = float(np.ptp(screen, axis=0).max()) or 1.0
+        projected = cam.project(points)
+        outline = projected[convex_hull(projected)]
+        size = float(np.ptp(projected, axis=0).max()) or 1.0
+
+        @functools.cache
+        def planes() -> tuple[Array, Array]:
+            heights = cam.depth(flat).reshape(-1, 3, 1)
+            coefficients = np.linalg.solve(matrices[valid], heights[valid])[..., 0]
+            return coefficients[facing], coefficients[~facing]
 
         def depth(xy: Array) -> Array:
-            # A ray enters a convex solid through the last front plane it
-            # crosses; past the solid's edge that plane goes on smoothly.
-            out: Array = (xy @ near[:, :2].T + near[:, 2]).min(axis=1)
-            return out
+            near, _ = planes()
+            return (xy @ near[:, :2].T + near[:, 2]).min(axis=1)
 
         def covers(xy: Array) -> Any:
-            # ... and leaves through the first back plane: a miss if that comes first.
+            _, far = planes()
             exit_ = (xy @ far[:, :2].T + far[:, 2]).max(axis=1)
             return depth(xy) >= exit_ - 1e-9 * size
 
-        outline = screen[convex_hull(screen)]
-        return Piece(outline, depth, None, covers if len(far) else None)
+        return Piece(outline, depth, None, None if facing.all() else covers)
 
     def _grown(self, pad: float) -> float:
         """A stroke's half-width in world units, by which a solid's depth is grown.

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Callable, Sequence
-from typing import overload
+from typing import Final, overload
 
 from vecview._numeric import finite_number as _number
 from vecview._numeric import finite_vector3 as _vector3
-from vecview._types import Point3
+from vecview._types import Array, Point3, Region
 
 
 class Track[T]:
@@ -16,27 +16,29 @@ class Track[T]:
 
     Handed to a drawing call in place of a value, a track is kept and read at
     each frame.  Tracks do not know an animation's duration or repeat settings.
-    Ordinary callables work just as well in a frame callback.
+    A drawing parameter accepts a track whose sampled value fits its type,
+    including individual coordinates within a point. Ordinary callables work
+    just as well in a frame callback.
     """
 
     def __init__(self, sample: Callable[[float], T]) -> None:
         """Wrap a callable taking seconds and returning any value."""
         if not callable(sample):
             raise TypeError("sample must be callable")
-        self._sample = sample
+        self._sample: Final = sample
 
     def __call__(self, t: float) -> T:
         """Evaluate the sample callback at finite seconds ``t``."""
         return self._sample(_number(t, "time"))
 
     @classmethod
-    def keyframes(
-        cls,
-        keys: Sequence[tuple[float, T]],
+    def keyframes[U](
+        cls: type[Track[U]],
+        keys: Sequence[tuple[float, U]],
         *,
-        interpolate: Callable[[T, T, float], T],
+        interpolate: Callable[[U, U, float], U],
         ease: Callable[[float], float] | None = None,
-    ) -> Track[T]:
+    ) -> Track[U]:
         """Build piecewise interpolated keys, holding the endpoint values.
 
         Times must be finite and strictly increasing in the supplied order.
@@ -53,7 +55,7 @@ class Track[T]:
             raise TypeError("interpolate must be callable")
         if ease is not None and not callable(ease):
             raise TypeError("ease must be callable or None")
-        snapshot: list[tuple[float, T]] = []
+        snapshot: list[tuple[float, U]] = []
         for index, entry in enumerate(keys):
             if not isinstance(entry, Sequence) or len(entry) != 2:
                 raise TypeError(f"key {index} must be a (time, value) pair")
@@ -64,7 +66,7 @@ class Track[T]:
 
         times = [at for at, _ in snapshot]
 
-        def sample(t: float) -> T:
+        def sample(t: float) -> U:
             i = bisect_right(times, t)
             if i == 0:
                 return snapshot[0][1]
@@ -84,6 +86,13 @@ class Track[T]:
         if not callable(function):
             raise TypeError("function must be callable")
         return Track(lambda t: function(self(t)))
+
+
+# Recording accepts tracks at each level that the drawing replay can sample.
+type Animated[T] = T | Track[T]
+type AnimatedPoint = Animated[Array | Sequence[Animated[float]]]
+type AnimatedPoints = Animated[Array | Sequence[AnimatedPoint]]
+type AnimatedShape = Animated[Region | Array | Sequence[AnimatedPoint]]
 
 
 @overload

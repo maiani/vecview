@@ -85,9 +85,11 @@ def basis_for(normal: Point3) -> tuple[Array, Array]:
     what matters for reproducible output.
     """
     n = unit(normal)
-    seed = (0.0, 0.0, 1.0) if abs(float(n[2])) < 0.9 else (1.0, 0.0, 0.0)
-    a = unit(np.cross(n, seed))
-    return a, np.asarray(np.cross(n, a), dtype=np.float64)
+    x, y, z = n
+    # Cross with the z or x axis, choosing the one away from the pole.
+    a = unit((y, -x, 0.0) if abs(z) < 0.9 else (0.0, z, -y))
+    ax, ay, az = a
+    return a, np.array((y * az - z * ay, z * ax - x * az, x * ay - y * ax))
 
 
 def convex_hull(pts2: Array) -> list[int]:
@@ -97,13 +99,15 @@ def convex_hull(pts2: Array) -> list[int]:
     Collinear boundary points are dropped. Ties break on index, so the result is
     deterministic for repeated points.
     """
-    order = sorted(range(len(pts2)), key=lambda i: (float(pts2[i, 0]), float(pts2[i, 1]), i))
+    # The chain visits each vertex several times. Unpack coordinates once.
+    points = pts2.tolist()
+    order = sorted(range(len(points)), key=points.__getitem__)
 
     def turn(o: int, a: int, b: int) -> float:
-        return float(
-            (pts2[a, 0] - pts2[o, 0]) * (pts2[b, 1] - pts2[o, 1])
-            - (pts2[a, 1] - pts2[o, 1]) * (pts2[b, 0] - pts2[o, 0])
-        )
+        ox, oy = points[o]
+        ax, ay = points[a]
+        bx, by = points[b]
+        return (ax - ox) * (by - oy) - (ay - oy) * (bx - ox)
 
     chains: list[list[int]] = []
     for sequence in (order, order[::-1]):

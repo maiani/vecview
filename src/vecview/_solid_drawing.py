@@ -7,16 +7,18 @@ canvas that draws them is :class:`~vecview._solids._SolidCanvas`.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import cast
 
 import numpy as np
 
 from vecview._drawing import _Drawing, _trackable
+from vecview._tracks import Animated, AnimatedPoint, AnimatedPoints
 from vecview._types import Point3, Points3, Style
 from vecview._vec import as_points, unit
 from vecview.shapes import Pivot, arrow_tail
 
 
-def _check_highlight(style: Mapping[str, Style], highlight: str | None, *, needs_id: bool) -> None:
+def _check_highlight(style: Mapping[str, Style], highlight: object, *, needs_id: bool) -> None:
     """Reject a ``highlight`` that has no fill to shade toward, or no id to name it by."""
     if highlight is None:
         return
@@ -40,18 +42,18 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def gaussian(
         self,
-        layer: int,
-        center: Point3,
-        u: Point3,
-        v: Point3,
-        a: float,
-        b: float,
+        layer: Animated[int],
+        center: AnimatedPoint,
+        u: AnimatedPoint,
+        v: AnimatedPoint,
+        a: Animated[float],
+        b: Animated[float],
         *,
         id: str,
-        color: str,
-        opacity: float = 1.0,
-        extent: float = 2.0,
-        stops: int = 9,
+        color: Animated[str],
+        opacity: Animated[float] = 1.0,
+        extent: Animated[float] = 2.0,
+        stops: Animated[int] = 9,
         **style: Style,
     ) -> None:
         """A soft Gaussian spot lying in a world plane.
@@ -86,7 +88,7 @@ class _SolidDrawing(_Drawing):
         Note that ``cairosvg`` renders a gradient *fill* correctly; it is a
         gradient *mask* that it silently drops.
         """
-        if stops < 2:
+        if cast(int, stops) < 2:
             raise ValueError("a gradient needs at least two stops")
         self._add(
             "gaussian",
@@ -107,17 +109,19 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def sphere(
         self,
-        layer: int,
-        center: Point3,
-        radius: float,
+        layer: Animated[int],
+        center: AnimatedPoint,
+        radius: Animated[float],
         *,
-        highlight: str | None = None,
+        highlight: Animated[str | None] = None,
         **style: Style,
     ) -> None:
         """A sphere, drawn as its exact outline: one ``<circle>`` or ``<ellipse>``.
 
         Perspective uses an exact silhouette ellipse when unclipped, bounded
-        curves when clipped, and analytic ray depths for visibility.
+        curves when clipped, and analytic ray depths for visibility. A cap
+        extending beyond the near plane remains filled even when the entire
+        tangent circle falls before that plane.
 
         A parallel projection maps a sphere onto an ellipse -- a circle for an
         orthographic camera, an ellipse for an oblique one -- so the outline is
@@ -142,16 +146,16 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def cylinder(
         self,
-        layer: int,
-        p0: Point3,
-        p1: Point3,
-        radius: float,
+        layer: Animated[int],
+        p0: AnimatedPoint,
+        p1: AnimatedPoint,
+        radius: Animated[float],
         *,
-        r1: float | None = None,
-        ends: bool = True,
-        end_style: Mapping[str, Style] | None = None,
-        highlight: str | None = None,
-        slices: int = 1,
+        r1: Animated[float | None] = None,
+        ends: Animated[bool] = True,
+        end_style: Animated[Mapping[str, Style] | None] = None,
+        highlight: Animated[str | None] = None,
+        slices: Animated[int] = 1,
         **style: Style,
     ) -> None:
         """A cylinder from ``p0`` to ``p1``, or a frustum when ``r1`` differs.
@@ -197,9 +201,14 @@ class _SolidDrawing(_Drawing):
         Raises:
             ValueError: If ``p0 == p1``, or for a negative radius.
         """
-        _check_axis(p0, p1, radius, radius if r1 is None else r1)
+        _check_axis(
+            cast(Point3, p0),
+            cast(Point3, p1),
+            cast(float, radius),
+            cast(float, radius if r1 is None else r1),
+        )
         _check_highlight(style, highlight, needs_id=True)
-        if slices < 1:
+        if cast(int, slices) < 1:
             raise ValueError(f"slices must be at least 1, got {slices}")
         self._add(
             "cylinder",
@@ -218,14 +227,14 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def cone(
         self,
-        layer: int,
-        base: Point3,
-        apex: Point3,
-        radius: float,
+        layer: Animated[int],
+        base: AnimatedPoint,
+        apex: AnimatedPoint,
+        radius: Animated[float],
         *,
-        end: bool = True,
-        end_style: Mapping[str, Style] | None = None,
-        highlight: str | None = None,
+        end: Animated[bool] = True,
+        end_style: Animated[Mapping[str, Style] | None] = None,
+        highlight: Animated[str | None] = None,
         **style: Style,
     ) -> None:
         """A cone from a disk of ``radius`` at ``base`` to a point at ``apex``.
@@ -235,7 +244,7 @@ class _SolidDrawing(_Drawing):
         disk when it faces the camera; without it the cone is open, and a
         ``stroke`` outlines only the two tangents.
         """
-        _check_axis(base, apex, radius, 0.0)
+        _check_axis(cast(Point3, base), cast(Point3, apex), cast(float, radius), 0.0)
         _check_highlight(style, highlight, needs_id=True)
         self._add(
             "cone",
@@ -252,17 +261,17 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def arrow3d(
         self,
-        layer: int,
-        origin: Point3,
-        direction: Point3,
-        length: float,
+        layer: Animated[int],
+        origin: AnimatedPoint,
+        direction: AnimatedPoint,
+        length: Animated[float],
         *,
-        shaft_r: float,
-        head_r: float,
-        head_len: float,
-        pivot: Pivot = "tail",
-        end_style: Mapping[str, Style] | None = None,
-        highlight: str | None = None,
+        shaft_r: Animated[float],
+        head_r: Animated[float],
+        head_len: Animated[float],
+        pivot: Animated[Pivot] = "tail",
+        end_style: Animated[Mapping[str, Style] | None] = None,
+        highlight: Animated[str | None] = None,
         **style: Style,
     ) -> None:
         """A solid arrow: a cylindrical shaft and a conical head, in one ``<g>``.
@@ -287,9 +296,14 @@ class _SolidDrawing(_Drawing):
         Raises:
             ValueError: For a zero ``direction``, or an unknown ``pivot``.
         """
-        if not unit(direction).any():
+        if not unit(cast(Point3, direction)).any():
             raise ValueError("an arrow needs a non-zero direction")
-        arrow_tail(origin, unit(direction), length, pivot)  # rejects an unknown pivot here
+        arrow_tail(
+            cast(Point3, origin),
+            unit(cast(Point3, direction)),
+            cast(float, length),
+            cast(Pivot, pivot),
+        )  # rejects an unknown pivot here
         _check_highlight(style, highlight, needs_id=True)
         self._add(
             "arrow3d",
@@ -309,11 +323,11 @@ class _SolidDrawing(_Drawing):
     @_trackable
     def tube(
         self,
-        layer: int,
-        pts3: Points3,
-        radius: float,
+        layer: Animated[int],
+        pts3: AnimatedPoints,
+        radius: Animated[float],
         *,
-        chunk: int = 4,
+        chunk: Animated[int] = 4,
         **style: Style,
     ) -> None:
         """A tube of ``radius`` along a world-space curve -- a coil, a field line, a bond path.
@@ -349,22 +363,22 @@ class _SolidDrawing(_Drawing):
                 say -- goes on each piece.  An ``id`` is suffixed per piece:
                 ``coil-0``, ``coil-1``, ...
         """
-        if chunk < 1:
+        if cast(int, chunk) < 1:
             raise ValueError(f"chunk must be at least 1, got {chunk}")
-        if len(as_points(pts3)) < 2:
+        if len(as_points(cast(Points3, pts3))) < 2:
             raise ValueError("a tube needs at least two points")
         self._add("tube", layer, pts3, radius, chunk=chunk, **style)
 
     @_trackable
     def sphere_curve(
         self,
-        layer: int,
-        center: Point3,
-        pts3: Points3,
+        layer: Animated[int],
+        center: AnimatedPoint,
+        pts3: AnimatedPoints,
         *,
-        closed: bool = False,
-        back: Mapping[str, Style] | None = None,
-        back_layer: int | None = None,
+        closed: Animated[bool] = False,
+        back: Animated[Mapping[str, Style] | None] = None,
+        back_layer: Animated[int | None] = None,
         **style: Style,
     ) -> None:
         """A curve on a sphere's surface, split where it passes behind the sphere.

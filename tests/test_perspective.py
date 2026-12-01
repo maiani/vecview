@@ -360,3 +360,67 @@ def test_hidden_line_fragments_keep_dash_phase(cam):
     assert result[0].elements[0].stroke_dashoffset == pytest.approx(50)
     assert result[1].elements[0].stroke_dashoffset == pytest.approx(0)
     assert result[0].id == "line" and result[1].id == "line-hidden"
+
+
+def test_sphere_visible_only_as_near_plane_cap():
+    from xml.etree import ElementTree as ET
+
+    cam = PerspectiveCamera(0, 0, 10, distance=10, near=0.1)
+    scene = Scene(cam, pad=0)
+    scene.sphere(0, (9.92, 0, 0), 0.05, id="ball", stroke="black", stroke_linecap="round")
+    # At z=0.08 the tangent circle is clipped; only the z=0.1 cross-section survives.
+    r = cam._focal / cam.near * math.sqrt(0.05**2 - 0.02**2)
+    lo, hi = scene.bbox()
+    np.testing.assert_allclose(lo, [-r, -r])
+    np.testing.assert_allclose(hi, [r, r])
+    root = ET.fromstring(scene.to_svg_document())
+    (ball,) = root.findall(".//*[@id='ball']")
+    assert len(ball) == 1 and ball[0].get("stroke") == "none"
+
+
+@pytest.mark.parametrize("azim,elev", [(0, 0), (31, 26)])
+def test_distant_sphere_keeps_radius_and_depth(azim, elev):
+    from xml.etree import ElementTree as ET
+
+    cam = PerspectiveCamera(azim, elev, 10, distance=1e8, origin=(3, -2, 1))
+    center = cam.origin + 2 * cam.right
+    scene = Scene(cam, pad=0)
+    scene.sphere(0, center, 1, id="ball")
+    root = ET.fromstring(scene.to_svg_document())
+    (ball,) = root.findall(".//*[@id='ball']")
+    assert ball.tag.endswith("}circle") and float(ball.attrib["r"]) == 10
+    assert float(ball.attrib["cx"]) == 20
+    hits = sphere_hits(cam, center, 1, np.array([[20, 0], [25, 0], [35, 0]]))
+    np.testing.assert_allclose(cam.distance - hits[:2], [1, math.sqrt(0.75)], atol=1e-7)
+    assert np.isinf(hits[2])
+
+
+@pytest.mark.parametrize("fill_rule", ["evenodd", "nonzero"])
+def test_near_clipped_stroked_polygon_keeps_styles_and_original_edges(fill_rule):
+    from xml.etree import ElementTree as ET
+
+    cam = PerspectiveCamera(0, 0, 10, distance=10, near=0.5)
+    scene = Scene(cam)
+    scene.polygon(
+        0,
+        [(9, -1, -1), (10, 1, -1), (10, 1, 1), (9, -1, 1)],
+        id="sheet",
+        fill="blue",
+        fill_rule=fill_rule,
+        stroke="black",
+        stroke_linejoin="round",
+        stroke_linecap="square",
+        stroke_dasharray="4 2",
+        opacity=0.5,
+    )
+    root = ET.fromstring(scene.to_svg_document())
+    (sheet,) = root.findall(".//*[@id='sheet']")
+    assert sheet.get("opacity") == "0.5" and sheet.get("fill-rule") == fill_rule
+    fill, edge = sheet
+    assert sheet.get("fill") == "blue" and fill.get("stroke") == "none"
+    assert fill.attrib["d"].rstrip().endswith("Z") and edge.get("fill") == "none"
+    assert edge.get("stroke") == "black" and edge.get("stroke-linejoin") == "round"
+    assert edge.get("stroke-linecap") == "square" and edge.get("stroke-dasharray") == "4 2"
+    # The three original sides form one open stroke. The cut closes only the fill.
+    assert edge.attrib["d"].count("M") == 1 and edge.attrib["d"].count("L") == 3
+    assert "Z" not in edge.attrib["d"]

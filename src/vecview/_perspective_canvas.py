@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 from collections.abc import Iterable, Mapping, Sequence
@@ -20,6 +21,26 @@ from vecview._types import Array, Point3, Points3, Shape3, Style
 from vecview._vec import as_points, as_rings, basis_for, convex_hull, cut_polyline, distinct, unit
 from vecview.projections import PerspectiveCamera
 from vecview.shapes import Face, Pivot, arrow_shape, arrow_tail
+
+_GROUP_FIELDS = frozenset(f.name for f in dataclasses.fields(svg.G))
+
+
+def _clipped_paths(
+    fill_d: list[svg.PathData], edge_d: list[svg.PathData] | None, attrs: Mapping[str, Style]
+) -> svg.G:
+    """Fill the cut boundary and stroke only original edges, as one styled object."""
+    group, fill, edge = {}, {}, {}
+    for key, value in attrs.items():
+        if key.startswith(("stroke", "marker_")) or key == "pathLength":
+            edge[key] = value
+        elif key in _GROUP_FIELDS:
+            group[key] = value
+        else:
+            fill[key] = edge[key] = value
+    paths: list[svg.Element] = [svg.Path(d=fill_d, stroke="none", **fill)]
+    if edge_d:
+        paths.append(svg.Path(d=edge_d, fill="none", **edge))
+    return svg.G(elements=paths, **group)
 
 
 class _PerspectiveCanvas(_SolidCanvas):
@@ -194,14 +215,20 @@ class _PerspectiveCanvas(_SolidCanvas):
         self._grow(np.vstack(flat))
         clipped = np.any(self.cam._z(np.vstack(rings)) < self.cam.near)
         opaque, pad = _coverage(style)
-        attrs = dict(style)
+        attrs: dict[str, Style] = {"fill_rule": "evenodd", **style}
         if clipped and pad:
-            fill = svg.Path(d=_path(flat, closed=True), stroke="none")
-            runs = [p for ring in rings for p in clip_runs(self.cam, np.vstack([ring, ring[:1]]))]
-            edge = svg.Path(d=_path([self.cam.project(p) for p in runs]), fill="none")
-            element: svg.Element = svg.G(elements=[fill, edge], fill_rule="evenodd", **attrs)
+            edge_d: list[svg.PathData] = []
+            for ring in rings:
+                outside = np.flatnonzero(self.cam._z(ring) < self.cam.near)
+                if len(outside):
+                    # Start outside so the join at the first vertex stays inside one run.
+                    ring = np.roll(ring, -outside[0], axis=0)
+                    runs = clip_runs(self.cam, np.vstack([ring, ring[:1]]))
+                    edge_d.extend(_path([self.cam.project(p) for p in runs]))
+                else:
+                    edge_d.extend(_path([self.cam.project(ring)], closed=True))
+            element: svg.Element = _clipped_paths(_path(flat, closed=True), edge_d, attrs)
         else:
-            attrs["fill_rule"] = "evenodd"
             element = svg.Path(d=_path(flat, closed=True), **attrs)
         self._emit(layer, element, self._depth(np.vstack([r.exterior for r in regions])))
 

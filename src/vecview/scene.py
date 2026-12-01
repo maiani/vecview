@@ -13,12 +13,12 @@ from pathlib import Path
 
 import svg
 
-from vecview._drawing import _trackable
+from vecview._drawing import AnimatedText, _trackable
 from vecview._elements import DEFAULT_FONT, DEFAULT_TEXT_FILL, Align, TextContent, document_text
 from vecview._place import _Call
 from vecview._solid_drawing import Part, _SolidDrawing
 from vecview._solids import _SolidCanvas
-from vecview._tracks import Track
+from vecview._tracks import Animated, Track
 from vecview._types import Array, Style
 from vecview.camera import Camera
 from vecview.projections import PerspectiveCamera
@@ -323,24 +323,24 @@ class Scene(_SolidDrawing):
         self._add("sort_by_depth", layer)
 
     @_trackable
-    def add(self, layer: int, element: svg.Element) -> None:
+    def add(self, layer: Animated[int], element: Animated[svg.Element]) -> None:
         """Add a ready-made ``svg.py`` element at ``layer``, bypassing projection."""
         self._add("add", layer, element)
 
     @_trackable
-    def add_def(self, element: svg.Element) -> None:
+    def add_def(self, element: Animated[svg.Element]) -> None:
         """Add an element to ``<defs>`` -- a gradient, marker, or clip path."""
         self._add("add_def", element)
 
     @_trackable
     def rect2d(
         self,
-        layer: int,
-        x: float,
-        y: float,
-        w: float,
-        h: float,
-        grow: bool = False,
+        layer: Animated[int],
+        x: Animated[float],
+        y: Animated[float],
+        w: Animated[float],
+        h: Animated[float],
+        grow: Animated[bool] = False,
         **style: Style,
     ) -> None:
         """Rectangle in screen coordinates -- a backdrop, glow, or gradient wash.
@@ -353,12 +353,12 @@ class Scene(_SolidDrawing):
     @_trackable
     def text2d(
         self,
-        layer: int,
-        x: float,
-        y: float,
-        s: TextContent,
-        size: float = 22.0,
-        grow: bool = True,
+        layer: Animated[int],
+        x: Animated[float],
+        y: Animated[float],
+        s: AnimatedText,
+        size: Animated[float] = 22.0,
+        grow: Animated[bool] = True,
         **style: Style,
     ) -> None:
         """Text in screen coordinates; ``s`` as for :meth:`text`."""

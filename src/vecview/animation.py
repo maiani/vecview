@@ -124,9 +124,11 @@ class Animation:
         gives the total, what is written once, and the heaviest stretches that
         change.  It renders the animation to find out, as :meth:`render` does.
         """
-        return self._encode()[1]
+        stretches: list[Stretch] = []
+        document, intervals = self._encode(stretches)
+        return Breakdown(intervals, len(document_text(document)), tuple(stretches))
 
-    def _encode(self) -> tuple[svg.SVG, Breakdown]:
+    def _encode(self, stretches: list[Stretch] | None = None) -> tuple[svg.SVG, int]:
         return render_animation(
             self.frame,
             duration=self.duration,
@@ -134,6 +136,7 @@ class Animation:
             fps=self.fps,
             repeat=self.repeat,
             background=self.background,
+            stretches=stretches,
         )
 
     def to_svg_document(self) -> str:

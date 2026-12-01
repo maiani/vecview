@@ -279,6 +279,20 @@ class ParallelCamera(Camera):
         """Whether an outward-facing ``normal`` points toward the camera."""
         return float(np.dot(unit(normal), self.view)) > tol
 
+    def _facing_mask(self, normals: Array) -> np.ndarray:
+        """Zero-tolerance face tests for a batch, honoring camera-specific visibility."""
+        test = self.faces_camera
+        if getattr(test, "__func__", None) is not ParallelCamera.faces_camera:
+            return np.array([test(n) for n in normals], dtype=bool)
+        dots = normals @ self.view
+        facing = dots > 0
+        # Normalization preserves the sign except for roundoff near tangency
+        # or extreme magnitudes. Use the same scalar decision there.
+        lengths = np.linalg.norm(normals, axis=1)
+        uncertain = (np.abs(dots) <= 1e-14 * lengths) | (lengths == 0) | ~np.isfinite(lengths)
+        facing[uncertain] = [test(n) for n in normals[uncertain]]
+        return facing
+
     def visible(self, faces: Iterable[Face], *, tol: float = 0.0) -> list[Face]:
         """Keep only the faces whose outward normals point toward the camera.
 

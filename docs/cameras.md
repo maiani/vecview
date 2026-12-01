@@ -150,6 +150,10 @@ only the visible side of the clipping plane. A scene whose geometry is entirely
 clipped renders an empty finite viewport; a scene with no authored geometry
 still raises. Text and slots disappear when their anchors are clipped.
 
+A filled sphere remains visible when only a cap extends beyond the near plane.
+A clipped polygon keeps its stroke on the surviving original edges, including
+their joins, end caps, and dash pattern. The cut closes the fill.
+
 `depth` is geometric distance from the target plane, positive toward the eye.
 Visibility internally interpolates reciprocal forward distance, because geometric
 depth is not affine in screen coordinates. Layers and transparency keep their

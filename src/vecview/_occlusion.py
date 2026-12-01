@@ -193,7 +193,7 @@ def resolve(
     eps_surface, eps_line = 1e-9 * span, 1e-4 * span
 
     result = [Visibility() for _ in shapes]
-    pairs = _overlaps(shapely, surfaces, regions, occluders, tucked, tree)
+    pairs = _overlaps(shapely, surfaces, regions, occluders, tucked, tree, eps_surface, tuck)
     fronts = _fronts(
         shapely,
         contourpy,
@@ -282,6 +282,50 @@ def _array(geometries: Sequence[Any]) -> Any:
     return out
 
 
+def _possible_fronts(
+    shapely: Any,
+    pairs: list[tuple[int, int]],
+    surfaces: dict[int, Surface],
+    regions: dict[int, Any],
+    eps: float,
+    tuck: float,
+) -> list[tuple[int, int]]:
+    """Drop planar pairs whose front face cannot hide the back anywhere in the overlap."""
+    if not pairs or tuck < 0:
+        return pairs
+    planes = {
+        k: s.pieces[0].plane
+        for k, s in surfaces.items()
+        if len(s.pieces) == 1 and s.pieces[0].plane is not None
+    }
+    if len(planes) < 2:
+        return pairs
+    index = {k: i for i, k in enumerate(planes)}
+    planar = [
+        (i, index[back], index[front])
+        for i, (back, front) in enumerate(pairs)
+        if back in index and front in index
+    ]
+    if not planar:
+        return pairs
+
+    rows, back, front = np.asarray(planar).T
+    coefficients = np.asarray(list(planes.values()))
+    bounds = shapely.bounds(_array([regions[k] for k in planes]))
+    low = np.maximum(bounds[back, :2], bounds[front, :2])
+    high = np.minimum(bounds[back, 2:], bounds[front, 2:])
+    # The affine depth difference attains its maximum at one corner. Keep
+    # uncertain pairs for the ordinary polygon intersection and half-plane cut.
+    a, b, c = (coefficients[front] - coefficients[back]).T
+    x = a * np.where(a >= 0, high[:, 0], low[:, 0])
+    y = b * np.where(b >= 0, high[:, 1], low[:, 1])
+    threshold = eps + tuck * np.hypot(a, b)
+    margin = 1e-13 * (np.abs(x) + np.abs(y) + np.abs(c) + abs(threshold) + 1)
+    discard = np.zeros(len(pairs), dtype=bool)
+    discard[rows] = x + y + c + margin < threshold
+    return [pair for pair, drop in zip(pairs, discard, strict=True) if not drop]
+
+
 def _overlaps(
     shapely: Any,
     surfaces: Sequence[tuple[int, Surface]],
@@ -289,8 +333,10 @@ def _overlaps(
     occluders: list[int],
     tucked: dict[int, Any],
     tree: Any,
+    eps: float,
+    tuck: float,
 ) -> list[tuple[int, int, Any]]:
-    """Every ``(surface, occluder, overlap)`` with an overlap of some area.
+    """Candidate (surface, occluder, overlap) triples with a positive overlap area.
 
     In the order the surfaces come and the tree returns each one's candidates,
     which fixes the order of everything built from them.  Batched: one tree
@@ -307,6 +353,7 @@ def _overlaps(
         for i, j in zip(source.tolist(), target.tolist(), strict=True)
         if occluders[j] != keys[i] and not _neighbours(solid[keys[i]], solid[occluders[j]])
     ]
+    pairs = _possible_fronts(shapely, pairs, solid, regions, eps, tuck)
     if not pairs:
         return []
     covers = _array([tucked[other] for _, other in pairs])
@@ -326,7 +373,7 @@ def _fronts(
     resolution: float,
     tuck: float,
 ) -> list[Any]:
-    """:func:`_in_front` for every ``(back, front, overlap)``, the plane-plane cases batched.
+    """Where each front surface hides the back surface within their overlap.
 
     Between two planes the answer is the overlap cut by a half-plane, so those
     half-planes are built first, as polygons in one call, and cut in one
@@ -336,13 +383,14 @@ def _fronts(
     if not cases:
         return out
     bounds = shapely.bounds(_array([overlap for *_, overlap in cases])).tolist()
+    curved: list[int] = []
     planar: list[int] = []
     halves: list[Any] = []
-    for i, (back, front, overlap) in enumerate(cases):
+    for i, (back, front, _) in enumerate(cases):
         pa = back.pieces[0].plane if len(back.pieces) == 1 else None
         pb = front.pieces[0].plane if len(front.pieces) == 1 else None
         if pa is None or pb is None:
-            out[i] = _in_front(shapely, contourpy, back, front, overlap, eps, resolution)
+            curved.append(i)
             continue
         a, b, c = (pb[n] - pa[n] for n in range(3))
         # Where two planes cross, the tuck moves the boundary into the hidden side.
@@ -359,20 +407,18 @@ def _fronts(
         cut = shapely.intersection(_array([cases[i][2] for i in planar]), shapely.polygons(rings))
         for i, front in zip(planar, cut, strict=True):
             out[i] = front
-    return out
-
-
-def planes_through(screen: Array, depth: Array) -> list[Plane | None]:
-    """:func:`plane_through` for many triangles at once: ``(k, 3, 2)`` and ``(k, 3)``."""
-    a = np.concatenate([screen, np.ones((*screen.shape[:2], 1))], axis=2)
-    det = np.linalg.det(a)
-    scale = np.abs(screen).max() if screen.size else 1.0
-    ok = np.abs(det) > 1e-9 * max(float(scale), 1.0) ** 2
-    out: list[Plane | None] = [None] * len(screen)
-    if ok.any():
-        coef = np.linalg.solve(a[ok], depth[ok][..., None])[..., 0]
-        for i, row in zip(np.flatnonzero(ok), coef, strict=True):
-            out[int(i)] = (float(row[0]), float(row[1]), float(row[2]))
+    # Bound temporary point arrays for densely overlapping layers.
+    batch_size = 32  # at most 50 probes per pair
+    for start in range(0, len(curved), batch_size):
+        indices = curved[start : start + batch_size]
+        batch = [cases[i] for i in indices]
+        probes = _probe_points(shapely, [case[2] for case in batch], [bounds[i] for i in indices])
+        for i, diff in zip(indices, _probe_differences(shapely, batch, probes), strict=True):
+            back, front, overlap = cases[i]
+            if np.all(diff > eps):
+                out[i] = overlap
+            elif not np.all(diff <= eps):
+                out[i] = _contour_front(shapely, contourpy, back, front, overlap, eps, resolution)
     return out
 
 
@@ -457,7 +503,7 @@ def _depth_of(shapely: Any, surface: Surface, xy: Array) -> Array:
     return best
 
 
-def _in_front(
+def _contour_front(
     shapely: Any,
     contourpy: Any,
     back: Surface,
@@ -466,18 +512,7 @@ def _in_front(
     eps: float,
     resolution: float,
 ) -> Any:
-    """The part of ``overlap`` where ``front`` is nearer than ``back``, when either is curved.
-
-    The depth difference is probed, and where its sign changes its zero contour
-    is traced on a grid.
-    """
-    probe = _probe_points(shapely, overlap)
-    diff = _difference(shapely, front, back, probe)
-    if np.all(diff > eps):
-        return overlap
-    if np.all(diff <= eps):
-        return None
-
+    """Trace the depth contour where the probe points do not agree on the front surface."""
     x0, y0, x1, y1 = overlap.bounds
     nx = int(np.clip(np.ceil((x1 - x0) / resolution), 8, 160)) + 1
     ny = int(np.clip(np.ceil((y1 - y0) / resolution), 8, 160)) + 1
@@ -509,6 +544,10 @@ def _difference(shapely: Any, front: Surface, back: Surface, xy: Array) -> Array
     which puts whatever hides something after it, already gives the answer.
     """
     a, b = _depth_of(shapely, front, xy), _depth_of(shapely, back, xy)
+    return _depth_difference(a, b)
+
+
+def _depth_difference(a: Array, b: Array) -> Array:
     with np.errstate(invalid="ignore"):
         z = a - b
     z[~(np.isfinite(a) & np.isfinite(b))] = -1.0
@@ -532,14 +571,45 @@ def _half_plane(bounds: Sequence[float], a: float, b: float, c: float) -> list[t
     return out
 
 
-def _probe_points(shapely: Any, region: Any) -> Array:
-    """A few points spread over a region, for a quick test of which surface is in front."""
-    x0, y0, x1, y1 = region.bounds
-    gx, gy = np.meshgrid(np.linspace(x0, x1, 9)[1:-1], np.linspace(y0, y1, 9)[1:-1])
-    inside = shapely.contains_xy(region, gx.ravel(), gy.ravel())
-    pts = np.column_stack([gx.ravel()[inside], gy.ravel()[inside]])
-    rep = region.representative_point()
-    return np.vstack([pts, [[rep.x, rep.y]]])
+def _probe_points(
+    shapely: Any, regions: Sequence[Any], bounds: Sequence[Sequence[float]]
+) -> list[Array]:
+    """The interior grid points and one representative point of each overlap."""
+    x0, y0, x1, y1 = np.asarray(bounds).T
+    xs = np.linspace(x0, x1, 9, axis=1)[:, 1:-1]
+    ys = np.linspace(y0, y1, 9, axis=1)[:, 1:-1]
+    gx, gy = np.broadcast_arrays(xs[:, None, :], ys[:, :, None])
+    geometries = _array(regions)
+    inside = shapely.contains_xy(geometries[:, None, None], gx, gy)
+    anchors = shapely.get_coordinates(shapely.point_on_surface(geometries))
+    return [
+        np.vstack((np.column_stack((x[mask], y[mask])), anchor))
+        for x, y, mask, anchor in zip(gx, gy, inside, anchors, strict=True)
+    ]
+
+
+def _probe_differences(
+    shapely: Any, cases: Sequence[tuple[Surface, Surface, Any]], probes: list[Array]
+) -> list[Array]:
+    """Evaluate each surface once across the pairs that sample it, then restore pair order."""
+    surfaces: dict[int, Surface] = {}
+    uses: dict[int, list[tuple[int, int]]] = {}
+    for i, (back, front, _) in enumerate(cases):
+        for side, surface in enumerate((back, front)):
+            key = id(surface)
+            surfaces[key] = surface
+            uses.setdefault(key, []).append((i, side))
+
+    depths: dict[tuple[int, int], Array] = {}
+    for key, entries in uses.items():
+        points = np.vstack([probes[i] for i, _ in entries])
+        values = _depth_of(shapely, surfaces[key], points)
+        start = 0
+        for i, side in entries:
+            end = start + len(probes[i])
+            depths[i, side] = values[start:end]
+            start = end
+    return [_depth_difference(depths[i, 1], depths[i, 0]) for i in range(len(cases))]
 
 
 def _rings(shapely: Any, geometry: Any) -> list[Array]:

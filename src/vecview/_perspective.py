@@ -182,14 +182,18 @@ def circle_basis(axis: Array, radius: float) -> tuple[Array, Array]:
 
 def sphere_ellipse(cam: PerspectiveCamera, center: Array, radius: float) -> tuple[Array, Array]:
     """Exact tangent-cone ellipse for a sphere wholly beyond the near plane."""
-    c = np.r_[(center - cam.eye) @ cam._screen.T, cam._z([center])[0]]
-    k = float(c @ c - radius**2)
-    a = (k * np.eye(2) - np.outer(c[:2], c[:2])) / cam._focal**2
-    b = c[2] * c[:2] / cam._focal
-    xy = np.linalg.solve(a, b)
-    value = c[2] ** 2 - k + b @ xy
-    eig, vectors = np.linalg.eigh(a)
-    return xy, vectors @ np.diag(np.sqrt(value / eig))
+    side = (center - cam.origin) @ cam._screen.T
+    z = float(cam._z([center])[0])
+    # The tangent cone's axes are radial and transverse to the projected center.
+    # Factoring z²-r² keeps a small radius out of a difference of large squares.
+    depth = math.sqrt((z - radius) * (z + radius))
+    length = math.hypot(*side)
+    radial = side / length if length else np.array([1.0, 0.0])
+    transverse = np.array([-radial[1], radial[0]])
+    scale = cam._focal / depth
+    minor = radius * scale
+    major = minor * math.hypot(1, length / depth)
+    return side * (scale * (z / depth)), np.column_stack((major * radial, minor * transverse))
 
 
 def sphere_limb(cam: PerspectiveCamera, center: Array, radius: float, tol: float) -> list[Array]:
@@ -210,8 +214,11 @@ def sphere_outline(cam: PerspectiveCamera, center: Array, radius: float, tol: fl
     offset = cam.near - z
     if abs(offset) < radius:
         cut = center - offset * cam._view
-        r = math.sqrt(radius**2 - offset**2)
-        runs += circle_runs(cam, cut, r * cam.right, r * cam.up, tol)
+        r = math.sqrt((radius - offset) * (radius + offset))
+        m = circle_map(cam, cut, r * cam.right, r * cam.up)
+        # This entire cut circle lies on the retained plane by construction.
+        m[2] = (cam.near, 0, 0)
+        runs.append(conic_arc(m, 0, math.tau, tol))
     return np.vstack(runs) if runs else np.empty((0, 2))
 
 
@@ -224,8 +231,9 @@ def nearest(roots: Sequence[Array], near: float) -> Array:
 def sphere_hits(cam: PerspectiveCamera, center: Array, radius: float, xy: Array) -> Array:
     d = cam._rays(xy)
     w = cam.eye - center
-    a, b, c = np.einsum("ij,ij->i", d, d), d @ w, w @ w - radius**2
-    disc = b * b - a * c
+    a, b = np.einsum("ij,ij->i", d, d), d @ w
+    cross = np.cross(d, w)
+    disc = a * radius**2 - np.einsum("ij,ij->i", cross, cross)
     root = np.sqrt(np.maximum(disc, 0))
     hit = nearest([(-b - root) / a, (-b + root) / a], cam.near)
     return np.where(disc >= 0, hit, np.inf)

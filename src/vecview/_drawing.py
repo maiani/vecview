@@ -3,21 +3,25 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, Concatenate, Literal, NamedTuple, Self
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Concatenate, Literal, NamedTuple, Self, cast
 
 import svg
 
-from vecview._elements import _ALIGN, Align, TextContent
+from vecview._elements import _ALIGN, Align
 from vecview._place import _Call, _moved, _placement
 from vecview._planar import check_holed_polygon
-from vecview._tracks import Track
+from vecview._tracks import Animated, AnimatedPoint, AnimatedPoints, AnimatedShape, Track
 from vecview._types import Point3, Points3, Shape2, Shape3, Style
 from vecview._vec import as_points, as_rings, distinct, unit
 from vecview.shapes import Face, Pivot, arrow_tail, prism_faces
 
 if TYPE_CHECKING:
     from vecview._solid_drawing import Part
+
+
+type AnimatedText = Animated[str | Sequence[Animated[svg.TSpan]]]
+type _FaceValues = Iterable[Face] | Sequence[Animated[Face]]
 
 
 class _Tracked(NamedTuple):
@@ -138,13 +142,13 @@ class _Drawing:
     @_trackable
     def place(
         self,
-        layer: int,
-        part: Part | Track[Part],
+        layer: Animated[int],
+        part: Animated[Part],
         *,
-        at: Point3 = (0.0, 0.0, 0.0),
-        rotate: tuple[Point3, float] | None = None,
-        mirror: Point3 | None = None,
-        scale: float = 1.0,
+        at: AnimatedPoint = (0.0, 0.0, 0.0),
+        rotate: Animated[tuple[AnimatedPoint, Animated[float]] | None] = None,
+        mirror: Animated[AnimatedPoint | None] = None,
+        scale: Animated[float] = 1.0,
         id: str | None = None,
         class_: str | Iterable[str] | None = None,
     ) -> None:
@@ -196,13 +200,19 @@ class _Drawing:
             )
         if id is not None and not id:
             raise ValueError("a placement id must not be empty")
-        frame = _placement(at, rotate, mirror, scale)
+        # The decorator samples tracks before a recording method sees its arguments.
+        frame = _placement(
+            cast(Point3, at),
+            cast(tuple[Point3, float] | None, rotate),
+            cast(Point3 | None, mirror),
+            cast(float, scale),
+        )
         extra = _class_names(class_)
         for call in part._calls():
-            self._log.append(_moved(call, frame, int(layer), id, extra))
+            self._log.append(_moved(call, frame, int(cast(int, layer)), id, extra))
 
     @_trackable
-    def polygon(self, layer: int, pts3: Shape3, **style: Style) -> None:
+    def polygon(self, layer: Animated[int], pts3: AnimatedShape, **style: Style) -> None:
         """Filled polygon through projected world points.
 
         Given a Region with holes, as
@@ -210,14 +220,20 @@ class _Drawing:
         ``<path>`` with ``fill-rule="evenodd"``, through which whatever is
         behind shows, in a layer sorted by depth as on screen.  Its holes must lie
         in the outline's plane, inside it and apart, or this raises ``ValueError``.
+        A perspective cut closes the fill and strokes only the original edges.
         """
-        if len(rings := as_rings(pts3, 3)) > 1:
+        if len(rings := as_rings(cast(Shape3, pts3), 3)) > 1:
             check_holed_polygon([as_points(ring) for ring in rings])
         self._add("polygon", layer, pts3, **style)
 
     @_trackable
     def polyline(
-        self, layer: int, pts3: Points3, *, back: Mapping[str, Style] | None = None, **style: Style
+        self,
+        layer: Animated[int],
+        pts3: AnimatedPoints,
+        *,
+        back: Animated[Mapping[str, Style] | None] = None,
+        **style: Style,
     ) -> None:
         """Open path through projected world points; unfilled unless asked.
 
@@ -231,7 +247,12 @@ class _Drawing:
 
     @_trackable
     def faces(
-        self, layer: int, faces: Iterable[Face], *, cull: bool = False, **style: Style
+        self,
+        layer: Animated[int],
+        faces: Animated[_FaceValues],
+        *,
+        cull: Animated[bool] = False,
+        **style: Style,
     ) -> None:
         """Draw each face as a polygon, all with the same style.
 
@@ -251,7 +272,7 @@ class _Drawing:
         box's visible walls yields ``slab-pz``, ``slab-px``, ``slab-py``.
         """
         base = style.pop("id", None)
-        given = list(faces)
+        given = list(cast(Iterable[Face], faces))
         self._add(
             "faces",
             layer,
@@ -264,10 +285,10 @@ class _Drawing:
     @_trackable
     def plane(
         self,
-        layer: int,
-        origin: Point3,
-        u_edge: Point3,
-        v_edge: Point3,
+        layer: Animated[int],
+        origin: AnimatedPoint,
+        u_edge: AnimatedPoint,
+        v_edge: AnimatedPoint,
         *,
         id: str,
         **style: Style,
@@ -305,16 +326,16 @@ class _Drawing:
     @_trackable
     def slot(
         self,
-        layer: int,
-        pt3: Point3,
-        w: float,
-        h: float,
+        layer: Animated[int],
+        pt3: AnimatedPoint,
+        w: Animated[float],
+        h: Animated[float],
         *,
         id: str,
-        align: Align = "center",
-        dx: float = 0.0,
-        dy: float = 0.0,
-        content: svg.Element | None = None,
+        align: Animated[Align] = "center",
+        dx: Animated[float] = 0.0,
+        dy: Animated[float] = 0.0,
+        content: Animated[svg.Element | None] = None,
         **style: Style,
     ) -> None:
         """A screen-aligned group anchored at a projected world point.
@@ -362,7 +383,12 @@ class _Drawing:
         )
 
     @_trackable
-    def silhouette(self, layer: int, solid: Iterable[Face] | Points3, **style: Style) -> None:
+    def silhouette(
+        self,
+        layer: Animated[int],
+        solid: Animated[_FaceValues | AnimatedPoints],
+        **style: Style,
+    ) -> None:
         """Fill the projected outline of a convex solid as one polygon.
 
         Drawing a convex solid's visible walls one polygon each leaves hairline
@@ -383,12 +409,17 @@ class _Drawing:
             solid: Faces of the solid, or its world-space vertices.
             **style: SVG presentation attributes of the polygon.
         """
-        given = list(solid)
+        given = list(cast(Iterable[Face] | Points3, solid))
         self._add("silhouette", layer, given, **style)
 
     @_trackable
     def prism_walls(
-        self, layer: int, footprint: Shape2, z0: float, z1: float, **style: Style
+        self,
+        layer: Animated[int],
+        footprint: AnimatedShape,
+        z0: Animated[float],
+        z1: Animated[float],
+        **style: Style,
     ) -> None:
         """Draw the camera-facing walls of an extruded footprint as one seamless shape.
 
@@ -426,22 +457,24 @@ class _Drawing:
         Culling uses the camera that renders, so each camera draws the walls it
         faces.
         """
-        prism_faces(footprint, z0, z1)  # rejects a footprint that is not a simple polygon
+        prism_faces(
+            cast(Shape2, footprint), cast(float, z0), cast(float, z1)
+        )  # rejects a footprint that is not a simple polygon
         self._add("prism_walls", layer, footprint, z0, z1, **style)
 
     @_trackable
     def arrow(
         self,
-        layer: int,
-        origin: Point3,
-        direction: Point3,
-        length: float,
+        layer: Animated[int],
+        origin: AnimatedPoint,
+        direction: AnimatedPoint,
+        length: Animated[float],
         *,
-        normal: Point3 | Literal["camera"],
-        shaft_w: float,
-        head_w: float,
-        head_len: float,
-        pivot: Pivot = "tail",
+        normal: Animated[AnimatedPoint | Literal["camera"]],
+        shaft_w: Animated[float],
+        head_w: Animated[float],
+        head_len: Animated[float],
+        pivot: Animated[Pivot] = "tail",
         **style: Style,
     ) -> None:
         """Flat arrow, as :func:`~vecview.shapes.arrow_shape`, drawn as a polygon.
@@ -465,7 +498,12 @@ class _Drawing:
         """
         if isinstance(normal, str) and normal != "camera":
             raise ValueError(f"normal must be a vector or 'camera', got {normal!r}")
-        arrow_tail(origin, unit(direction), length, pivot)  # rejects an unknown pivot here
+        arrow_tail(
+            cast(Point3, origin),
+            unit(cast(Point3, direction)),
+            cast(float, length),
+            cast(Pivot, pivot),
+        )  # rejects an unknown pivot here
         self._add(
             "arrow",
             layer,
@@ -483,14 +521,14 @@ class _Drawing:
     @_trackable
     def line_arrow(
         self,
-        layer: int,
-        path: Points3,
+        layer: Animated[int],
+        path: AnimatedPoints,
         *,
-        normal: Point3 | Literal["camera"],
-        head_w: float,
-        head_len: float,
-        at: float = 1.0,
-        back: Mapping[str, Style] | None = None,
+        normal: Animated[AnimatedPoint | Literal["camera"]],
+        head_w: Animated[float],
+        head_len: Animated[float],
+        at: Animated[float] = 1.0,
+        back: Animated[Mapping[str, Style] | None] = None,
         **style: Style,
     ) -> None:
         """A stroked line along ``path`` with a flat arrowhead on it.
@@ -520,9 +558,9 @@ class _Drawing:
         """
         if isinstance(normal, str) and normal != "camera":
             raise ValueError(f"normal must be a vector or 'camera', got {normal!r}")
-        if not 0.0 <= at <= 1.0:
+        if not 0.0 <= cast(float, at) <= 1.0:
             raise ValueError(f"at must lie between 0 and 1, got {at}")
-        if len(distinct(as_points(path))) < 2:
+        if len(distinct(as_points(cast(Points3, path)))) < 2:
             raise ValueError("line_arrow needs a path of at least two distinct points")
         self._add(
             "line_arrow",
@@ -539,11 +577,11 @@ class _Drawing:
     @_trackable
     def line_art(
         self,
-        layer: int,
-        faces: Iterable[Face],
+        layer: Animated[int],
+        faces: Animated[_FaceValues],
         *,
-        crease_deg: float = 30.0,
-        back: Mapping[str, Style] | None = None,
+        crease_deg: Animated[float] = 30.0,
+        back: Animated[Mapping[str, Style] | None] = None,
         **style: Style,
     ) -> None:
         """Ink a solid as a technical drawing: its silhouette, creases, and boundaries.
@@ -588,9 +626,9 @@ class _Drawing:
         Raises:
             ValueError: Unless ``crease_deg`` lies in ``[0, 180]``.
         """
-        if not 0.0 <= crease_deg <= 180.0:
+        if not 0.0 <= cast(float, crease_deg) <= 180.0:
             raise ValueError(f"crease_deg must lie in [0, 180], got {crease_deg}")
-        given = list(faces)
+        given = list(cast(Iterable[Face], faces))
         base = style.pop("id", None)
         self._add(
             "line_art",
@@ -605,13 +643,13 @@ class _Drawing:
     @_trackable
     def edges(
         self,
-        layer: int,
-        faces: Iterable[Face],
+        layer: Animated[int],
+        faces: Animated[_FaceValues],
         *,
-        back: Mapping[str, Style] | None = None,
-        back_layer: int | None = None,
-        separate: bool = False,
-        trim: float = 0.0,
+        back: Animated[Mapping[str, Style] | None] = None,
+        back_layer: Animated[int | None] = None,
+        separate: Animated[bool] = False,
+        trim: Animated[float] = 0.0,
         **style: Style,
     ) -> None:
         """The edges of a convex solid, split into visible and hidden.
@@ -645,7 +683,7 @@ class _Drawing:
 
         Culling uses the camera that renders, so each camera splits afresh.
         """
-        given = list(faces)
+        given = list(cast(Iterable[Face], faces))
         base = style.pop("id", None)
         style.setdefault("fill", "none")
         self._add(
@@ -663,12 +701,12 @@ class _Drawing:
     @_trackable
     def text(
         self,
-        layer: int,
-        pt3: Point3,
-        s: TextContent,
-        dx: float = 0.0,
-        dy: float = 0.0,
-        size: float = 22.0,
+        layer: Animated[int],
+        pt3: AnimatedPoint,
+        s: AnimatedText,
+        dx: Animated[float] = 0.0,
+        dy: Animated[float] = 0.0,
+        size: Animated[float] = 22.0,
         **style: Style,
     ) -> None:
         """Text anchored at a projected world point, offset by ``(dx, dy)`` on screen.

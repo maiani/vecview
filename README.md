@@ -260,14 +260,20 @@ sample per frame and writes one SVG that plays itself with native SVG timing —
 every frame still vector, no script — and writes once what does not change:
 
 ```python
+from math import cos, sin, tau
+
+import vecview
+from vecview.animation import Track
+
 orbit = Track(lambda t: (2 * cos(t), 2 * sin(t), 0))
-scene = vecview.Scene(camera)
+scene = vecview.Scene(vecview.OrthographicCamera(35, 25, 50))
 scene.sphere(1, orbit, 0.25, id="planet", fill="#3b6fb6")
 
-vecview.Animation(scene, duration=6.283, view_box=(-150, -110, 300, 220)).save("orbit.svg")
+vecview.Animation(scene, duration=tau, view_box=(-150, -110, 300, 220)).save("orbit.svg")
 ```
 
-`Track` with keyframes and easing, turning parts about a pivot, and frame
+Drawing calls on scenes and parts accept typed tracks for positions, dimensions,
+and labels. `Track` with keyframes and easing, turning parts about a pivot, and frame
 callbacks for anything else are in `vecview.animation`; see the [animation
 guide](https://github.com/maiani/vecview/blob/v0.6.0/docs/animation.md).
 

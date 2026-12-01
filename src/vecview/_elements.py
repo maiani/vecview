@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 from collections.abc import Iterable, Sequence
@@ -19,8 +20,7 @@ def _points(projected: Array, ndigits: int = 2) -> list[svg.Point]:
     """Projected coordinates as the ``x,y`` pairs ``svg.py`` wants for ``points``."""
     # Adding 0.0 turns the -0.0 that rounding can produce into 0.0.
     return [
-        svg.Point(round(float(x), ndigits) + 0.0, round(float(y), ndigits) + 0.0)
-        for x, y in projected
+        svg.Point(round(x, ndigits) + 0.0, round(y, ndigits) + 0.0) for x, y in projected.tolist()
     ]
 
 
@@ -190,10 +190,14 @@ DEFAULT_FONT = "DejaVu Sans, Verdana, sans-serif"
 DEFAULT_TEXT_FILL = "#222222"
 
 
+@functools.cache
+def _rdf_class(name: str) -> type[svg.Element]:
+    return dataclass(type(name, (svg.Element,), {"element_name": name}))
+
+
 def _rdf(name: str, *children: svg.Element, text: str | None = None, **extra: str) -> svg.Element:
     """An element of the RDF vocabulary, which svg.py has no class for."""
-    kind = dataclass(type(name, (svg.Element,), {"element_name": name}))
-    return kind(elements=list(children) or None, text=text, extra=extra or None)
+    return _rdf_class(name)(elements=list(children) or None, text=text, extra=extra or None)
 
 
 def credit() -> svg.Metadata:

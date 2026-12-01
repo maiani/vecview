@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Iterator
 from copy import deepcopy
-from typing import Any
+from typing import Any, TypeGuard
 
 import svg
 
@@ -23,12 +23,22 @@ def walk(elements: Iterable[svg.Element]) -> Iterator[svg.Element]:
             yield from walk(element.elements)
 
 
+def _numeric_points(value: Any) -> TypeGuard[list[svg.Point]]:
+    """Plain SVG point lists produced by the renderer have only immutable coordinates."""
+    return type(value) is list and all(
+        type(p) is svg.Point and type(p.x) is float and type(p.y) is float and len(vars(p)) == 2
+        for p in value
+    )
+
+
 def _attributes(element: svg.Element) -> Iterator[tuple[str, str, _Slot]]:
     """Each set attribute other than ``id``: its local name, its value, and where it lives."""
     for name, value in vars(element).items():
         # Private state, like a wrapped fragment's markup, is not an attribute.
         if name in {"id", "elements", "text", "data", "extra"} or name[0] == "_" or value is None:
             continue
+        if name == "points" and _numeric_points(value):
+            continue  # coordinates cannot refer to an id
         yield name.rstrip("_").rsplit("__", 1)[-1], str(value), (element, name)
     for mapping in (element.extra, element.data):
         if mapping is not None:
@@ -90,6 +100,46 @@ def _scope_css(css: str, frame: str, target: Callable[[str], str]) -> str:
     return "".join(rules)
 
 
+def _copy_frame(elements: list[svg.Element]) -> list[svg.Element]:
+    """Deep-copy frame geometry, sharing one memo across points, attributes and elements."""
+    memo: dict[int, Any] = {}
+    states: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for element in walk(elements):
+        points = getattr(element, "points", None)
+        if not _numeric_points(points):
+            continue
+        if id(points) not in memo:
+            copied = []
+            for point in points:
+                if id(point) not in memo:
+                    clone = svg.Point(point.x, point.y)
+                    memo[id(point)] = clone
+                    memo[id(vars(point))] = vars(clone)
+                copied.append(memo[id(point)])
+            memo[id(points)] = copied
+
+        # Preallocate ordinary polygons so references from another element or
+        # its styles resolve to the same copy. Let custom state use deepcopy.
+        if type(element) not in (svg.Polygon, svg.Polyline) or id(element) in memo:
+            continue
+        state = vars(element)
+        if not state.keys() <= type(element).__dataclass_fields__.keys():
+            continue
+        shape = object.__new__(type(element))
+        memo[id(element)] = shape
+        if id(state) not in memo:
+            attributes = state.copy()
+            memo[id(state)] = attributes
+            states.append((state, attributes))
+        shape.__dict__ = memo[id(state)]
+
+    for state, attributes in states:
+        for key, value in state.items():
+            if value is not None and type(value) not in (str, int, float, bool):
+                attributes[key] = deepcopy(value, memo)
+    return deepcopy(elements, memo)
+
+
 def namespace(elements: list[svg.Element], frame: str, shared: set[str]) -> list[svg.Element]:
     """A copy of one frame's elements, with its ids prefixed and its references following.
 
@@ -98,7 +148,7 @@ def namespace(elements: list[svg.Element], frame: str, shared: set[str]) -> list
     for all frames, and to ids defined nowhere are left alone, as in a static
     scene.
     """
-    elements = deepcopy(elements)
+    elements = _copy_frame(elements)
     own = ids(elements)
     prefix = f"frame{frame}-"
 

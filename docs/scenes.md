@@ -81,6 +81,12 @@ It is for anything whose overlaps no fixed order gets right: the atoms and bonds
 of a lattice, the arrows of a spin texture, the quads of a surface, a coil round
 a core, crossing planes. Other layers are untouched, and the setting is recorded,
 so [another camera](#rendering-one-scene-several-ways) decides afresh.
+For convex solids under a parallel camera, VecView checks which faces have a
+usable projection and solves their depth planes only when visibility needs them.
+Face orientation is checked in batches for the built-in parallel cameras. Where
+two planar faces overlap, a bound on their depth difference can rule out an
+occlusion before computing the polygon intersection. Overlapping curved
+surfaces share batched depth queries.
 
 How exact it is:
 

@@ -124,3 +124,14 @@ def test_depth_increases_toward_the_camera(cam: OrthographicCamera) -> None:
 
 def test_repr_reports_the_camera_parameters(cam: OrthographicCamera) -> None:
     assert repr(cam) == "OrthographicCamera(azim_deg=35, elev_deg=24, scale=62)"
+
+
+def test_batched_facing_agrees_at_grazing_angles_and_honors_overrides(monkeypatch):
+    camera = OrthographicCamera(30, 20, 1)
+    tangent = np.cross(camera.view, [0.0, 0.0, 1.0])
+    normals = np.array([camera.view, -camera.view, tangent, tangent + 1e-16 * camera.view, [0] * 3])
+    np.testing.assert_array_equal(
+        camera._facing_mask(normals), [camera.faces_camera(n) for n in normals]
+    )
+    monkeypatch.setattr(camera, "faces_camera", lambda n: n[2] < 0)
+    np.testing.assert_array_equal(camera._facing_mask(normals), normals[:, 2] < 0)

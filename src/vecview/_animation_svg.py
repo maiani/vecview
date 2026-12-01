@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING, NamedTuple
 import svg
 
 from vecview._animation_refs import ids, namespace, references, walk
-from vecview._elements import document_text
 
 if TYPE_CHECKING:
     from vecview.scene import Scene
@@ -374,10 +373,11 @@ def render_animation(
     fps: float,
     repeat: int | None,
     background: str | None,
-) -> tuple[svg.SVG, Breakdown]:
+    stretches: list[Stretch] | None = None,
+) -> tuple[svg.SVG, int]:
     """Render validated animation settings through the ordinary scene projector.
 
-    Returns the document and where its bytes go.
+    Return the document and its interval count. Measure stretches only on request.
     """
     intervals = max(1, math.ceil(duration * fps))
     times = [i * duration / intervals for i in range(intervals)]
@@ -394,9 +394,10 @@ def render_animation(
     defs: list[svg.Element] = list(shared_defs)
     written: set[str] = set()
     body: list[svg.Element] = []
-    stretches: list[Stretch] = []
 
     def record(slot: _Slot, contents: int, markup: list[svg.Element]) -> None:
+        if stretches is None:
+            return
         sizes = [len(row) for row in slot.items]
         names = tuple(e.id or e.element_name for e in slot.items[0])
         layers = tuple(layer for layer in slot.layers if layer != _STYLES)
@@ -467,5 +468,4 @@ def render_animation(
         overflow="hidden",
         elements=elements,
     )
-    # The breakdown counts the bytes written, credit included.
-    return document, Breakdown(intervals, len(document_text(document)), tuple(stretches))
+    return document, intervals
