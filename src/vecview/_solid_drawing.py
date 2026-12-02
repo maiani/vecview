@@ -1,7 +1,7 @@
 """The curved solids a scene or a part draws, and parts themselves.
 
 The calls here record like those of :class:`~vecview._drawing._Drawing`; the
-canvas that draws them is :class:`~vecview._solids._SolidCanvas`.
+canvas that draws them is :class:`~vecview.rendering.python._solids._SolidCanvas`.
 """
 
 from __future__ import annotations

@@ -328,7 +328,7 @@ class TestLineArt:
     CYLINDER = vecview.revolve(vecview.outlines.rect((0.0, 0.0), (1.0, 2.0)), n=48)
 
     def split(self, faces: list, crease_deg: float = 30.0) -> tuple[list, list]:
-        from vecview._line_art import feature_lines
+        from vecview.rendering.python._line_art import feature_lines
 
         facing = {id(f) for f in self.CAM.visible(faces)}
         return feature_lines(faces, [id(f) in facing for f in faces], crease_deg)

@@ -458,7 +458,7 @@ def test_a_breakdown_says_where_the_bytes_go():
 
 
 def test_frame_copies_preserve_point_aliases_and_detach_mutable_coordinates():
-    from vecview._animation_refs import namespace
+    from vecview.animation._refs import namespace
 
     shared = svg.Point(1.0, 2.0)
     line = svg.Polyline(points=[shared, shared])
@@ -477,7 +477,7 @@ def test_frame_copies_preserve_point_aliases_and_detach_mutable_coordinates():
 
 
 def test_frame_polygons_keep_shared_lists_and_custom_state():
-    from vecview._animation_refs import namespace
+    from vecview.animation._refs import namespace
 
     points = [svg.Point(1.0, 2.0)]
     polygon = svg.Polygon(points=points, fill="red")

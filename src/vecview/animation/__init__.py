@@ -12,11 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from vecview._animation_svg import Breakdown, Stretch, render_animation
 from vecview._elements import document_text
 from vecview._numeric import finite_number as _number
 from vecview._tracks import Track, hold, linear, smoothstep
-from vecview._transforms import rotate, scale
+from vecview.animation._svg import Breakdown, Stretch, render_animation
+from vecview.animation._transforms import rotate, scale
 from vecview.scene import Scene
 
 if TYPE_CHECKING:

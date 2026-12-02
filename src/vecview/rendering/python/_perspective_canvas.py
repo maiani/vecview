@@ -11,15 +11,16 @@ from typing import Any, Literal, cast
 import numpy as np
 import svg
 
-from vecview._canvas import _coverage
-from vecview._elements import Align, TextContent, _path
-from vecview._line_art import feature_lines
-from vecview._occlusion import Line, Piece, Surface, planar_depth, plane_through
-from vecview._perspective import clip_region, clip_runs, hull_points
-from vecview._solids import _SolidCanvas
+from vecview._elements import Align, TextContent
 from vecview._types import Array, Point3, Points3, Shape3, Style
 from vecview._vec import as_points, as_rings, basis_for, convex_hull, cut_polyline, distinct, unit
 from vecview.projections import PerspectiveCamera
+from vecview.rendering.python._canvas import _coverage
+from vecview.rendering.python._line_art import feature_lines
+from vecview.rendering.python._occlusion import Line, Piece, Surface, planar_depth, plane_through
+from vecview.rendering.python._perspective import clip_region, clip_runs, hull_points
+from vecview.rendering.python._solids import _SolidCanvas
+from vecview.rendering.python._svg import _path
 from vecview.shapes import Face, Pivot, arrow_shape, arrow_tail
 
 _GROUP_FIELDS = frozenset(f.name for f in dataclasses.fields(svg.G))

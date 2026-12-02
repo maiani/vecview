@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from vecview import Camera, OrthographicCamera, ParallelCamera, PerspectiveCamera, Region, Scene
-from vecview._perspective import (
+from vecview.rendering.python._perspective import (
     clip_region,
     clip_runs,
     conic_arc,
@@ -16,7 +16,7 @@ from vecview._perspective import (
     sphere_hits,
     sphere_outline,
 )
-from vecview._perspective_surfaces import frustum_hits, frustum_outline
+from vecview.rendering.python._perspective_surfaces import frustum_hits, frustum_outline
 from vecview.shapes import Face
 
 
@@ -296,8 +296,8 @@ def test_edge_on_gaussian_and_plane_have_finite_viewports(cam):
 def test_near_clipped_frustum_outline_contains_dense_surface_samples(cam, r1):
     import shapely
 
-    from vecview._perspective import circle_basis
     from vecview._vec import convex_hull
+    from vecview.rendering.python._perspective import circle_basis
 
     a, b = world(cam, -0.5, 0.3, 0.3), world(cam, 0.7, -0.2, 3)
     u, v = circle_basis(b - a, 1)
@@ -347,7 +347,7 @@ def test_tube_chunk_boundaries_do_not_draw_transverse_seams(cam):
 
 
 def test_hidden_line_fragments_keep_dash_phase(cam):
-    from vecview._perspective_canvas import _PerspectiveCanvas
+    from vecview.rendering.python._perspective_canvas import _PerspectiveCanvas
 
     canvas = _PerspectiveCanvas(cam)
     points = np.array([world(cam, -1, 0, 4), world(cam, 1, 0, 4)])

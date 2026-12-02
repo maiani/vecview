@@ -90,8 +90,13 @@ scene.camera = "cabinet"  # the active camera, which to_svg_document uses
 
 `Camera` promises only `project`, `at`, `depth`, and `visible`. `direction`,
 `screen_basis`, `foreshortening`, and `plane_matrix` live on `ParallelCamera`,
-because each assumes a screen offset independent of position. A future
-perspective camera would subclass `Camera` directly and inherit none of them.
+because each assumes a screen offset independent of position.
+`PerspectiveCamera` inherits directly from `Camera`.
+
+The default renderer is `vecview.rendering.python.PythonEngine`. Pass
+`engine=` to `Scene`, or assign `scene.engine` on an existing scene, to use
+another implementation for bounds, SVG export and animation. See
+[Render engines](docs/scenes.md#render-engines).
 
 ## Layers first, depth sorting by request
 

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import svg
 
-from vecview._animation_refs import ids, namespace, references, walk
+from vecview.animation._refs import ids, namespace, references, walk
 
 if TYPE_CHECKING:
     from vecview.scene import Scene
@@ -133,14 +133,17 @@ def _number(value: float) -> int | float:
 def _sample(scene: Scene) -> _Sample:
     if scene.camera is None:
         raise ValueError("every animation frame needs an active camera")
-    canvas = scene._project(None)
-    canvas._elements()  # occludes, and checks that the ids are unique
-    drawn = canvas._layered()
+    drawing = scene._project(None).drawing()
     # A stylesheet applies wherever it is, so one in <defs> counts as drawn.
-    styles = [(_STYLES, d) for d in canvas.defs if isinstance(d, svg.Style)]
-    defs = [d for d in canvas.defs if not isinstance(d, svg.Style)]
-    layers, items = zip(*(styles + drawn), strict=True) if styles or drawn else ((), ())
-    return _Sample(defs, list(items), [str(d) for d in defs], [str(e) for e in items], list(layers))
+    drawn: list[tuple[int, svg.Element]] = [
+        (_STYLES, d) for d in drawing.defs if isinstance(d, svg.Style)
+    ]
+    drawn.extend(drawing.layers)
+    defs = [d for d in drawing.defs if not isinstance(d, svg.Style)]
+    items = [element for _, element in drawn]
+    return _Sample(
+        defs, items, [str(d) for d in defs], [str(e) for e in items], [layer for layer, _ in drawn]
+    )
 
 
 def _anchors(samples: list[_Sample]) -> list[list[int]]:

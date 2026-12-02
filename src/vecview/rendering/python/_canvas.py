@@ -1,6 +1,6 @@
 """The canvas a scene is replayed onto: one camera, the layer stack, and exact visibility.
 
-It draws everything but the curved solids, which :mod:`vecview._solids` adds.
+It draws everything but the curved solids, which :mod:`vecview.rendering.python._solids` adds.
 """
 
 from __future__ import annotations
@@ -21,16 +21,14 @@ from vecview._elements import (
     DEFAULT_TEXT_FILL,
     Align,
     TextContent,
-    _check_unique_ids,
-    _face_id,
-    _num,
-    _path,
-    _points,
-    _text_content,
-    _text_length,
 )
-from vecview._line_art import feature_lines
-from vecview._occlusion import (
+from vecview._place import _Frame
+from vecview._types import Array, Point3, Points3, Shape2, Shape3, Style
+from vecview._vec import as_points, as_rings, basis_for, convex_hull, cut_polyline, distinct, unit
+from vecview.camera import Camera, ParallelCamera
+from vecview.rendering import Drawing
+from vecview.rendering.python._line_art import feature_lines
+from vecview.rendering.python._occlusion import (
     Line,
     Piece,
     Shape,
@@ -39,10 +37,14 @@ from vecview._occlusion import (
     planar_depth,
     plane_through,
 )
-from vecview._place import _Frame
-from vecview._types import Array, Point3, Points3, Shape2, Shape3, Style
-from vecview._vec import as_points, as_rings, basis_for, convex_hull, cut_polyline, distinct, unit
-from vecview.camera import Camera, ParallelCamera
+from vecview.rendering.python._svg import (
+    _face_id,
+    _num,
+    _path,
+    _points,
+    _text_content,
+    _text_length,
+)
 from vecview.shapes import Face, Pivot, arrow_shape, prism_faces
 
 
@@ -134,9 +136,8 @@ def _visible_part(element: svg.Polygon | svg.Path, rings: list[Array]) -> svg.Pa
 class _Canvas:
     """One projection of a scene: its recorded calls replayed against a camera.
 
-    Every method with a public name implements the :class:`Scene` method of the
-    same name, which documents it.  A canvas is built, filled, and turned into a
-    document by :meth:`Scene.render`, and never escapes it.
+    Drawing methods replay recorded operations. The Python engine returns this
+    canvas as a projection with screen-space bounds and paint-ordered SVG.
     """
 
     def __init__(self, cam: Camera) -> None:
@@ -163,34 +164,14 @@ class _Canvas:
     def bbox(self) -> tuple[Array, Array]:
         return self._lo.copy(), self._hi.copy()
 
-    def document(self, pad: float, background: str | None) -> svg.SVG:
-        """Assemble the document, fitting the viewBox to the content plus ``pad``."""
-        if self.is_empty:
-            raise ValueError("cannot render an empty scene: no geometry to fit a viewBox to")
-        lo, hi = self._lo - pad, self._hi + pad
-        # One rounding for the viewBox and the background, so the one covers the other.
-        x, y, w, h = (round(float(v), 1) for v in (*lo, *(hi - lo)))
-        elements = self._elements()
-        if background:
-            elements.insert(
-                1 if self.defs else 0, svg.Rect(x=x, y=y, width=w, height=h, fill=background)
-            )
-        return svg.SVG(width=w, height=h, viewBox=svg.ViewBoxSpec(x, y, w, h), elements=elements)
-
-    def _elements(self) -> list[svg.Element]:
-        """Assemble projected elements without fitting a viewport or adding a background."""
-        drawn = [el for _, el in self._layered()]  # occluding first adds clip paths to defs
-        elements: list[svg.Element] = [svg.Defs(elements=list(self.defs))] if self.defs else []
-        elements += drawn
-        _check_unique_ids(elements)
-        return elements
-
-    def _layered(self) -> list[tuple[int, svg.Element]]:
-        """Every projected element with its layer, in paint order, the sorted layers occluded."""
+    def drawing(self) -> Drawing:
+        """Resolve sorted layers before collecting the clip paths they add to defs."""
         if self._sorted and not self._resolved:
             self._occlude()
             self._resolved = True
-        return [(layer, el) for layer, _, el in sorted(self.items, key=self._order)]
+        return Drawing(
+            self.defs, [(layer, el) for layer, _, el in sorted(self.items, key=self._order)]
+        )
 
     def _grow(self, pts2: np.ndarray) -> None:
         p = np.atleast_2d(pts2)
@@ -348,7 +329,7 @@ class _Canvas:
 
     def _occlude(self) -> None:
         """Resolve every sorted layer: clip surfaces to what shows, split lines."""
-        from vecview._occlusion import resolve
+        from vecview.rendering.python._occlusion import resolve
 
         outcome: dict[int, tuple[Shape, Visibility]] = {}
         for layer in sorted(self._sorted):

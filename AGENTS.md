@@ -33,18 +33,22 @@ on its own side.
     because it is a camera question, not a scene one.
   - `projections.py` holds the concrete projections: `OrthographicCamera` and
     `ObliqueCamera`.
+  - The built-in engine and its canvases, visibility, and line-art code live in
+    `vecview.rendering.python`. The public engine contract in `vecview.rendering`
+    accepts a batch of sampled operations and returns bounds and a layered drawing.
   - Only the rendering modules build `svg` elements: `scene.py` and the
-    private `_elements.py`, `_canvas.py`, and `_solids.py`, and for animation
-    `_animation_svg.py` and `_animation_refs.py`. `_drawing.py` imports it only
+    private `_elements.py` and Python engine modules (`_svg.py`, `_canvas.py`,
+    `_solids.py` and the perspective canvases), and for animation
+    `animation/_svg.py` and `animation/_refs.py`. `_drawing.py` imports it only
     to check what `slot` is given, and `_occlusion.py` only for a type.
     `shapes.py`, `camera.py`, `projections.py`, `_place.py`,
-    `_solid_drawing.py`, `_planar.py`, `_tracks.py`, `_transforms.py`, `_face.py`,
+    `_solid_drawing.py`, `_planar.py`, `_tracks.py`, `animation/_transforms.py`, `_face.py`,
     `_cut.py`, and `_line_art.py` never do.
   - `shapes.py` re-exports `Face` from `_face.py`, which `_cut.py` (cutting a
     solid open) shares, and `cut` from `_cut.py`. `_line_art.py` decides which
     edges of a faceted solid to ink from which faces face the camera, which the
     canvas passes in: numbers only, tested without a camera.
-- `animation.py` samples a pure time-to-scene callback through the static
+- `vecview.animation` samples a pure time-to-scene callback through the static
   renderer and writes once what every frame draws alike. A scene holding tracks
   is that callback underneath: a drawing call given a `Track` anywhere in its
   arguments is kept as made (`_Tracked`, via `_trackable` in `_drawing.py`),
@@ -79,12 +83,12 @@ on its own side.
   `<foreignObject>`, where it would render.
 - `Scene` records objects and nothing else; it never projects. Every public
   drawing method validates what it can without a camera and appends one record.
-  The canvas holds a camera and implements each method of the same name;
-  rendering replays the record onto a fresh canvas. Camera-dependent work and
-  errors belong in the canvas, and a canvas never records, so its methods may
-  call each other freely. `_Canvas` (`_canvas.py`) has the layer stack, exact
+  The Python engine replays each record onto a fresh canvas for the resolved
+  camera. Keep scene and animation code independent of the canvas implementation.
+  Camera-dependent work and errors belong in the canvas. A canvas never records,
+  so its methods may call each other freely. `_Canvas` (`_canvas.py`) has the layer stack, exact
   visibility, and the flat calls; `_SolidCanvas` (`_solids.py`) adds the curved
-  solids and is the canvas a render uses. `_elements.py` holds the SVG emission
+  solids and is the canvas a render uses. `_svg.py` holds the SVG emission
   helpers both share.
 - The world-space drawing calls live on private bases, split as the canvases
   are: `_Drawing` (`_drawing.py`) has the flat calls and the recording and

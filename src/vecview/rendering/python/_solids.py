@@ -16,17 +16,25 @@ from typing import Any
 import numpy as np
 import svg
 
-from vecview._canvas import _Canvas, _coverage, _parallel, _span_batch
-from vecview._elements import _ellipse_axes, _ellipse_element, _named, _num, _path, _points, _slug
-from vecview._occlusion import (
+from vecview._types import Array, Point3, Points3, Style
+from vecview._vec import as_points, basis_for, convex_hull, unit
+from vecview.camera import ParallelCamera
+from vecview.rendering.python._canvas import _Canvas, _coverage, _parallel, _span_batch
+from vecview.rendering.python._occlusion import (
     Piece,
     Shape,
     Surface,
     capsule_depth,
 )
-from vecview._types import Array, Point3, Points3, Style
-from vecview._vec import as_points, basis_for, convex_hull, unit
-from vecview.camera import ParallelCamera
+from vecview.rendering.python._svg import (
+    _ellipse_axes,
+    _ellipse_element,
+    _named,
+    _num,
+    _path,
+    _points,
+    _slug,
+)
 from vecview.shapes import Pivot, arrow_tail, ellipse_shape
 
 

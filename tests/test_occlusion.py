@@ -321,7 +321,7 @@ class TestFewerClipPaths:
 
 
 def test_face_planes_keep_mixed_polygon_order_and_span_a_collapsed_quad():
-    from vecview._canvas import _spanning_corners
+    from vecview.rendering.python._canvas import _spanning_corners
     from vecview.shapes import Face
 
     rings = [
@@ -357,7 +357,7 @@ def test_overlapping_cylinders_with_and_without_usable_depth_planes(offset, clip
 
 
 def test_planar_depth_bound_keeps_crossings_ties_and_curved_pairs():
-    from vecview._occlusion import Piece, Surface, _possible_fronts
+    from vecview.rendering.python._occlusion import Piece, Surface, _possible_fronts
 
     outline = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
     region = shapely.Polygon(outline)

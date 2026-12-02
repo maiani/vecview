@@ -15,21 +15,11 @@ import svg
 
 from vecview._drawing import AnimatedText, _trackable
 from vecview._elements import DEFAULT_FONT, DEFAULT_TEXT_FILL, Align, TextContent, document_text
-from vecview._place import _Call
 from vecview._solid_drawing import Part, _SolidDrawing
-from vecview._solids import _SolidCanvas
 from vecview._tracks import Animated, Track
 from vecview._types import Array, Style
 from vecview.camera import Camera
-from vecview.projections import PerspectiveCamera
-
-
-def _grows(method: str, args: tuple[object, ...]) -> bool:
-    """Whether a recorded call can grow the fitted box when it is rendered."""
-    if method in ("rect2d", "text2d"):
-        return bool(args[-1])  # their ``grow`` argument
-    return method not in ("sort_by_depth", "add_def", "add")
-
+from vecview.rendering import DrawCall, Projection, RenderEngine
 
 type CameraRef = Camera | str
 """A camera, or the name of one in :attr:`Scene.cameras`."""
@@ -86,6 +76,7 @@ class Scene(_SolidDrawing):
         cameras: Named cameras the scene holds.
         pad: Default margin added around the fitted content.
         background: Default background fill, or ``None`` for a transparent document.
+        engine: The engine used for bounds, stills, and animation frames. Defaults to PythonEngine.
         tolerance: Perspective curve approximation in SVG units, default 0.1.
             Must exceed 0.01; parallel renderers do not use it.
     """
@@ -98,6 +89,7 @@ class Scene(_SolidDrawing):
         pad: float = 26.0,
         background: str | None = None,
         tolerance: float = 0.1,
+        engine: RenderEngine | None = None,
     ) -> None:
         super().__init__()
         self.cameras: dict[str, Camera] = dict(cameras or {})
@@ -105,6 +97,11 @@ class Scene(_SolidDrawing):
         self.camera = camera
         self.pad = float(pad)
         self.background = background
+        if engine is None:
+            from vecview.rendering.python import PythonEngine
+
+            engine = PythonEngine()
+        self.engine: RenderEngine = engine
         if not math.isfinite(tolerance) or tolerance <= 0.01:
             raise ValueError("tolerance must be finite and greater than 0.01 SVG units")
         self.tolerance = float(tolerance)
@@ -157,33 +154,15 @@ class Scene(_SolidDrawing):
             pad=self.pad,
             background=self.background,
             tolerance=self.tolerance,
+            engine=self.engine,
         )
 
-    def _still(self) -> list[_Call]:
+    def _still(self) -> list[DrawCall]:
         """The calls to render: a scene with tracks is drawn as it stands at ``t = 0``."""
         return (self.at(0.0) if self._animated else self)._calls()
 
-    def _project(self, camera: CameraRef | None) -> _SolidCanvas:
-        """Replay every recorded call against a camera, on a fresh canvas."""
-        view = self._view(camera)
-        if isinstance(view, PerspectiveCamera):
-            from vecview._perspective_solids import _PerspectiveSolidCanvas
-
-            canvas = _PerspectiveSolidCanvas(view, self.tolerance)
-        else:
-            canvas = _SolidCanvas(view)
-        for method, args, kwargs, classes in self._still():
-            canvas.classes = classes
-            getattr(canvas, method)(*args, **kwargs)
-        if isinstance(view, PerspectiveCamera):
-            import numpy as np
-
-        if isinstance(view, PerspectiveCamera) and canvas.is_empty and not self.is_empty:
-            canvas._grow(np.array([[0.0, 0.0], [1.0, 1.0]]))
-        if isinstance(view, PerspectiveCamera) and not canvas.is_empty:
-            lo, hi = canvas.bbox()
-            canvas._grow(np.array([lo, np.maximum(hi, lo + 0.1)]))
-        return canvas
+    def _project(self, camera: CameraRef | None) -> Projection:
+        return self.engine.project(self._view(camera), self._still(), tolerance=self.tolerance)
 
     @property
     def is_empty(self) -> bool:
@@ -194,7 +173,7 @@ class Scene(_SolidDrawing):
         with ``grow=False``.  So a scene is empty exactly when rendering it
         would raise for want of content.
         """
-        return not any(_grows(method, args) for method, args, *_ in self._still())
+        return not any(call.grows_bounds for call in self._still())
 
     def bbox(self, camera: CameraRef | None = None) -> tuple[Array, Array]:
         """Screen-space bounds of the content under ``camera`` (default: the active one).
@@ -227,11 +206,23 @@ class Scene(_SolidDrawing):
             ValueError: If there is no camera, or nothing to fit a viewBox to.
             KeyError: For a camera name the scene does not hold.
         """
-        canvas = self._project(camera)
-        return canvas.document(
-            self.pad if pad is None else float(pad),
-            self.background if background is None else background,
+        projection = self._project(camera)
+        lo, hi = projection.bbox()
+        if not all(map(math.isfinite, lo)):
+            raise ValueError("cannot render an empty scene: no geometry to fit a viewBox to")
+        margin = self.pad if pad is None else float(pad)
+        lo, hi = lo - margin, hi + margin
+        # Round once so the background exactly covers the viewBox.
+        x, y, w, h = (round(float(v), 1) for v in (*lo, *(hi - lo)))
+        drawing = projection.drawing()
+        elements: list[svg.Element] = (
+            [svg.Defs(elements=list(drawing.defs))] if drawing.defs else []
         )
+        fill = self.background if background is None else background
+        if fill:
+            elements.append(svg.Rect(x=x, y=y, width=w, height=h, fill=fill))
+        elements.extend(element for _, element in drawing.layers)
+        return svg.SVG(width=w, height=h, viewBox=svg.ViewBoxSpec(x, y, w, h), elements=elements)
 
     def with_camera(self, camera: CameraRef) -> Scene:
         """A copy of this scene whose active camera is ``camera``.
@@ -256,6 +247,7 @@ class Scene(_SolidDrawing):
             pad=self.pad,
             background=self.background,
             tolerance=self.tolerance,
+            engine=self.engine,
         )
         clone._log = list(self._log)
         return clone

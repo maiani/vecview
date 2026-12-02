@@ -1,7 +1,7 @@
 # Scenes and layers
 
 ```python
-Scene(camera=None, *, cameras=None, pad=26.0, background=None, tolerance=0.1)
+Scene(camera=None, *, cameras=None, pad=26.0, background=None, tolerance=0.1, engine=None)
 ```
 
 A `Scene` holds objects in world space and the cameras that look at them, the way
@@ -37,6 +37,36 @@ Camera-dependent validation happens at render time. Perspective clips native
 geometry before division and omits invisible or collapsed annotations.
 `tolerance` controls perspective curve approximation in SVG units; it must be
 finite and greater than `0.01`, and does not affect parallel rendering.
+
+## Render engines
+
+The default engine is `vecview.rendering.python.PythonEngine`. Select an engine
+when constructing a scene, or assign `scene.engine` to render the same recorded
+geometry with a different implementation. Camera views made with `with_camera`
+and frames made with `at(t)` inherit the engine selected at the time of copying.
+
+```python
+from vecview import OrthographicCamera, Scene
+from vecview.rendering.python import PythonEngine
+
+scene = Scene(OrthographicCamera.isometric(20), engine=PythonEngine())
+scene.sphere(1, (0, 0, 0), 0.5)
+drawing = scene.to_svg_document()
+```
+
+An engine implements `project(camera, calls, *, tolerance)` from
+`vecview.rendering.RenderEngine`. VecView resolves the camera, samples tracks
+and expands parts before passing the ordered batch of `DrawCall` records.
+The engine returns a projection with two methods:
+
+| Method | Result |
+| --- | --- |
+| `bbox()` | A pair of NumPy arrays holding the low and high screen coordinates before padding. An empty frame has lows of positive infinity and highs of negative infinity. |
+| `drawing()` | A `vecview.rendering.Drawing(defs, layers)` containing SVG definitions and ordered `(layer, svg.Element)` pairs after visibility is resolved. IDs must be unique across both. |
+
+A bounds query calls only `bbox()`. A still uses both methods and VecView fits
+the viewport, adds the background and serializes the SVG. Animation takes only
+the drawing for each frame and uses its own fixed viewport.
 
 ## The layer stack
 

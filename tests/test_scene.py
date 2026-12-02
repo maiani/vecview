@@ -10,7 +10,7 @@ import svg
 
 import vecview
 from vecview import Camera, OrthographicCamera, Scene
-from vecview._canvas import _Canvas
+from vecview.rendering.python._canvas import _Canvas
 
 SQUARE = np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], dtype=float)
 
@@ -781,7 +781,7 @@ class TestGaussian:
 
 
 class TestPrismWalls:
-    from vecview._canvas import _runs as runs
+    from vecview.rendering.python._canvas import _runs as runs
 
     @pytest.mark.parametrize(
         ("visible", "expected"),

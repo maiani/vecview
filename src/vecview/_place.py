@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-import dataclasses
 import math
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 import numpy as np
 
-from vecview._types import Array, Point3, Points3, Region, Shape3, Style
+from vecview._types import Array, Point3, Points3, Region, Shape3
 from vecview._vec import as_points, as_rings, unit
+from vecview.rendering import DrawCall
 from vecview.shapes import Face
 
 
-@dataclasses.dataclass(frozen=True)
-class _Frame:
+class _Frame(NamedTuple):
     """Where a part is placed: ``p -> scale * rotation @ p + offset``.
 
     ``rotation`` is orthogonal -- a rotation, possibly with a mirror -- so
@@ -132,9 +131,6 @@ _MOVES: dict[str, tuple[tuple[_Move, ...], dict[str, _Move]]] = {
     "text": ((_POINT, None, None, None, None), {}),
 }
 
-type _Call = tuple[str, tuple[object, ...], dict[str, Style], tuple[str, ...]]
-"""A recorded drawing call: method, positional arguments, keywords, classes."""
-
 
 def _placement(
     at: Point3, rotate: tuple[Point3, float] | None, mirror: Point3 | None, scale: float
@@ -161,8 +157,8 @@ def _placement(
 
 
 def _moved(
-    call: _Call, frame: _Frame, layer: int, prefix: str | None, extra: tuple[str, ...]
-) -> _Call:
+    call: DrawCall, frame: _Frame, layer: int, prefix: str | None, extra: tuple[str, ...]
+) -> DrawCall:
     """One recorded call of a part, as it is drawn by a placement."""
     method, (own_layer, *rest), kwargs, classes = call
     positional, keywords = _MOVES[method]
@@ -181,7 +177,7 @@ def _moved(
     if method == "prism_walls":
         inner = moved.get("_frame")
         moved["_frame"] = frame if inner is None else inner.then(frame)
-    return (
+    return DrawCall(
         method,
         (int(cast(int, own_layer)) + layer, *args),
         moved,

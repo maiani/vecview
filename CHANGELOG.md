@@ -9,6 +9,9 @@ Planned version: 0.7.0 (beta).
 
 ### Added
 
+- Select a render engine with `Scene(engine=...)` or switch an existing scene
+  with `scene.engine`. The built-in `vecview.rendering.python.PythonEngine`
+  and replacement engines share one interface for bounds, stills and animation.
 - `PerspectiveCamera`, with target-plane scale, eye distance, near clipping,
   position-dependent culling, and reciprocal-depth visibility. Recorded scenes,
   parts, and animation frames share the static rendering path.

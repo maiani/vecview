@@ -36,7 +36,9 @@ animation.frame(1.5).save("still.svg")  # any moment, as an ordinary still
 | `animation.save(path)` | Writes it as UTF-8 and returns the `Path`. |
 
 A time outside `[0, duration]` raises `ValueError`. Every frame needs an active
-camera when the animation renders.
+camera when the animation renders. Each frame uses its scene's
+[render engine](scenes.md#render-engines), including when a callback constructs
+a fresh scene for each time.
 [`examples/pendulum.py`](https://github.com/maiani/vecview/blob/main/examples/pendulum.py)
 is a complete example: a pendulum swinging through one seamless period, with
 its equations typeset by TeX.

@@ -7,7 +7,10 @@ import math
 
 import numpy as np
 
-from vecview._perspective import (
+from vecview._types import Array
+from vecview._vec import unit
+from vecview.projections import PerspectiveCamera
+from vecview.rendering.python._perspective import (
     circle_basis,
     circle_map,
     circle_runs,
@@ -15,9 +18,6 @@ from vecview._perspective import (
     nearest,
     trig_roots,
 )
-from vecview._types import Array
-from vecview._vec import unit
-from vecview.projections import PerspectiveCamera
 
 
 def frustum_curves(

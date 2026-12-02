@@ -10,10 +10,11 @@ from typing import Any, cast
 import numpy as np
 import svg
 
-from vecview._canvas import _coverage, _runs
-from vecview._elements import _ellipse_element, _named, _path
-from vecview._occlusion import Piece, Surface
-from vecview._perspective import (
+from vecview._types import Array, Point3, Points3, Style
+from vecview._vec import as_points, convex_hull, distinct, unit
+from vecview.rendering.python._canvas import _coverage, _runs
+from vecview.rendering.python._occlusion import Piece, Surface
+from vecview.rendering.python._perspective import (
     circle_basis,
     circle_runs,
     sphere_ellipse,
@@ -21,16 +22,15 @@ from vecview._perspective import (
     sphere_limb,
     sphere_outline,
 )
-from vecview._perspective_canvas import _clipped_paths, _PerspectiveCanvas
-from vecview._perspective_surfaces import (
+from vecview.rendering.python._perspective_canvas import _clipped_paths, _PerspectiveCanvas
+from vecview.rendering.python._perspective_surfaces import (
     end_ellipse,
     end_outline,
     frustum_curves,
     frustum_hits,
     frustum_outline,
 )
-from vecview._types import Array, Point3, Points3, Style
-from vecview._vec import as_points, convex_hull, distinct, unit
+from vecview.rendering.python._svg import _ellipse_element, _named, _path
 from vecview.shapes import Pivot, arrow_tail
 
 

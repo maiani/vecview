@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING, Concatenate, Literal, NamedTuple, Self, cast
 import svg
 
 from vecview._elements import _ALIGN, Align
-from vecview._place import _Call, _moved, _placement
+from vecview._place import _moved, _placement
 from vecview._planar import check_holed_polygon
 from vecview._tracks import Animated, AnimatedPoint, AnimatedPoints, AnimatedShape, Track
 from vecview._types import Point3, Points3, Shape2, Shape3, Style
 from vecview._vec import as_points, as_rings, distinct, unit
+from vecview.rendering import DrawCall
 from vecview.shapes import Face, Pivot, arrow_tail, prism_faces
 
 if TYPE_CHECKING:
@@ -103,18 +104,18 @@ class _Drawing:
     """
 
     def __init__(self) -> None:
-        self._log: list[_Call | _Tracked] = []
+        self._log: list[DrawCall | _Tracked] = []
 
     def _add(self, method: str, *args: object, **kwargs: Style) -> None:
         """Record one drawing call, to be replayed against a camera when rendering."""
         classes = _class_names(kwargs.pop("class_", ()))
-        self._log.append((method, args, kwargs, classes))
+        self._log.append(DrawCall(method, args, kwargs, classes))
 
     @property
     def _animated(self) -> bool:
         return any(isinstance(record, _Tracked) for record in self._log)
 
-    def _calls(self) -> list[_Call]:
+    def _calls(self) -> list[DrawCall]:
         """The recorded calls of a drawing with no tracks in it."""
         if self._animated:
             raise RuntimeError("a drawing holding tracks is read at a time first, with at(t)")

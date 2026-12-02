@@ -4,11 +4,10 @@ A small projection layer on top of `svg.py <https://pypi.org/project/svg.py/>`_.
 ``svg.py`` builds the elements; this package supplies what it has no notion of --
 a camera, world-space glyph geometry, and an explicit layer stack.
 
-World coordinates are right-handed ``(x, y, z)`` with ``z`` up.  Every camera is
-a parallel projection, so parallel edges stay parallel and no perspective
-distortion creeps into a lattice.  :class:`OrthographicCamera` covers the
-axonometric views (isometric, dimetric, trimetric) and :class:`ObliqueCamera` the
-cavalier and cabinet ones::
+World coordinates are right-handed ``(x, y, z)`` with ``z`` up.  Parallel edges stay parallel under
+:class:`OrthographicCamera` (isometric, dimetric, trimetric) and
+:class:`ObliqueCamera` (cavalier and cabinet). :class:`PerspectiveCamera`
+gives objects a position-dependent scale. All three use the same scene API::
 
     import vecview
 
@@ -28,6 +27,7 @@ from __future__ import annotations
 
 from vecview import animation as animation
 from vecview import outlines as outlines
+from vecview import rendering as rendering
 from vecview._types import Region
 from vecview._vec import unit
 from vecview.animation import Animation
@@ -97,6 +97,7 @@ __all__ = [
     "path_arrow_shape",
     "prism_faces",
     "rect_shape",
+    "rendering",
     "revolve",
     "sine_ribbon",
     "surface_faces",
