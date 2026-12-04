@@ -254,6 +254,9 @@ contract: any tool that accepts an object exposing it can place a scene, without
 VecView knowing about the tool. The fitted viewBox usually does *not* start at
 `0, 0`, so a consumer must honour its origin. See [Embedding a scene](https://github.com/maiani/vecview/blob/v0.6.0/docs/embedding.md).
 
+With caching enabled in FigWorks, static scenes using VecView's built-in engine
+and cameras can reuse their rendered SVG across runs.
+
 In Jupyter a scene displays itself inline. Rasterizing and PDF export are out of
 scope; they belong to whatever assembles the final page.
 

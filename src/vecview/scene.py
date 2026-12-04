@@ -258,6 +258,36 @@ class Scene(_SolidDrawing):
             return None
         return self.to_svg_document()
 
+    def svg_cache_key(self) -> bytes | None:
+        """A content key for this static SVG, or None when a fresh render is needed.
+
+        Covers the active camera, page settings, recorded operations and renderer
+        versions. Tracks, custom engines or cameras, and opaque inputs such as
+        embedded SVG elements require a fresh render.
+        """
+        from vecview._scene_key import scene_key
+        from vecview.projections import ObliqueCamera, OrthographicCamera, PerspectiveCamera
+        from vecview.rendering.python import PythonEngine
+
+        if (
+            type(self) is not Scene
+            or type(self.engine) is not PythonEngine
+            or vars(self.engine)
+            or self._animated
+        ):
+            return None
+        camera = self.camera
+        if type(camera) not in (OrthographicCamera, ObliqueCamera, PerspectiveCamera):
+            return None
+        return scene_key(
+            type(camera).__name__,
+            vars(camera),
+            self.pad,
+            self.background,
+            self.tolerance,
+            self._calls(),
+        )
+
     def to_svg_document(self) -> str:
         """Return the scene, seen by its active :attr:`camera`, as a complete SVG document.
 

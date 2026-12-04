@@ -9,6 +9,9 @@ Planned version: 0.7.0 (beta).
 
 ### Added
 
+- Static scenes expose `Scene.svg_cache_key()` for reusing their SVG across
+  renders. The key covers the active camera and recorded geometry and styles.
+
 - Select a render engine with `Scene(engine=...)` or switch an existing scene
   with `scene.engine`. The built-in `vecview.rendering.python.PythonEngine`
   and replacement engines share one interface for bounds, stills and animation.
