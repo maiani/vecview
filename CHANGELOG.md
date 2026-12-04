@@ -45,6 +45,10 @@ Planned version: 0.7.0 (beta).
 - An unknown `pivot` raises `ValueError` where the call is made. Before, any
   value but `"mid"` drew the arrow from its tail, so `pivot="tip"` silently put
   the head past the point it was meant to touch.
+- VecView requires svg.py 1.10, which added the `svg.Point` it draws with; it
+  claimed to work from 1.4, where rendering a scene fails. NumPy 1.26, the first
+  release for Python 3.12, is the floor, and the `examples` extra asks for
+  CairoSVG 2.8, which no longer cuts PNGs a pixel short.
 
 ## [0.6.0] - 2026-11-27
 
