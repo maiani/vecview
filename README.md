@@ -344,7 +344,7 @@ VecView works independently of both projects.
 
 ## Documentation
 
-- [Overview](https://github.com/maiani/vecview/blob/v0.6.0/docs/index.md)
+- [Documentation on Read the Docs](https://vecview.readthedocs.io/)
 - [Cameras](https://github.com/maiani/vecview/blob/v0.6.0/docs/cameras.md)
 - [Scenes and layers](https://github.com/maiani/vecview/blob/v0.6.0/docs/scenes.md)
 - [Shapes](https://github.com/maiani/vecview/blob/v0.6.0/docs/shapes.md)
