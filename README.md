@@ -6,10 +6,10 @@ stays editable afterwards: elements keep the ids you give them, the same scene
 renders to byte-identical SVG, and the output opens in Inkscape.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/maiani/vecview/v0.6.0/docs/images/readme.svg" alt="A gate-defined quantum dot on a layered slab, with leads, gates, spin densities and a bias circuit" width="640">
+  <img src="https://raw.githubusercontent.com/maiani/vecview/v0.7.0/docs/images/readme.svg" alt="A gate-defined quantum dot on a layered slab, with leads, gates, spin densities and a bias circuit" width="640">
 </p>
 
-<p align="center"><sub>A device sketch: layered solids, Gaussian densities, camera-facing arrows and a circuit, from <code>examples/altermagnetic_dot.py</code>. More in the <a href="https://github.com/maiani/vecview/blob/v0.6.0/docs/gallery.md">gallery</a>.</sub></p>
+<p align="center"><sub>A device sketch: layered solids, Gaussian densities, camera-facing arrows and a circuit, from <code>examples/altermagnetic_dot.py</code>. More in the <a href="https://github.com/maiani/vecview/blob/v0.7.0/docs/gallery.md">gallery</a>.</sub></p>
 
 VecView is a small projection layer on top of
 [`svg.py`](https://pypi.org/project/svg.py/). `svg.py` builds the elements;
@@ -17,7 +17,7 @@ VecView supplies what it has no notion of: a camera, world-space glyph geometry,
 and an explicit layer stack. Runtime dependencies are `numpy` and `svg.py`, plus
 `shapely` and `contourpy` for polygon clipping and exact visibility.
 
-VecView is alpha: the API may change before 1.0.
+VecView 0.7 is beta. The API may change before 1.0.
 
 ## Install
 
@@ -256,7 +256,7 @@ a string, rendered by the active camera. That method is the whole embedding
 contract: any tool that accepts an object exposing it can place a scene, without
 VecView knowing about the tool. The fitted viewBox usually does *not* start at
 `0, 0`, so a consumer must honour its origin. See
-[Embedding a scene](https://github.com/maiani/vecview/blob/v0.6.0/docs/embedding.md).
+[Embedding a scene](https://github.com/maiani/vecview/blob/v0.7.0/docs/embedding.md).
 
 With caching enabled in FigWorks, static scenes using VecView's built-in engine
 and cameras can reuse their rendered SVG across runs.
@@ -287,11 +287,11 @@ vecview.Animation(scene, duration=tau, view_box=(-150, -110, 300, 220)).save("or
 Drawing calls on scenes and parts accept typed tracks for positions, dimensions,
 and labels. `Track` with keyframes and easing, turning parts about a pivot, and
 frame callbacks for anything else are in `vecview.animation`; see the
-[animation guide](https://github.com/maiani/vecview/blob/v0.6.0/docs/animation.md).
+[animation guide](https://github.com/maiani/vecview/blob/v0.7.0/docs/animation.md).
 
 ## Examples
 
-The [gallery](https://github.com/maiani/vecview/blob/v0.6.0/docs/gallery.md) has
+The [gallery](https://github.com/maiani/vecview/blob/v0.7.0/docs/gallery.md) has
 the static figures everyone draws — a perovskite cell, the fcc Brillouin zone,
 C60, the Bloch sphere, a Dirac cone, a skyrmion, a solenoid, crossing mirror
 planes, an Aharonov–Bohm ring, and two device sketches — and two animations, a
@@ -307,7 +307,7 @@ uv run python examples/altermagnetic_dot.py --projection all  # a device sketch,
 ```
 
 See
-[examples/README.md](https://github.com/maiani/vecview/blob/v0.6.0/examples/README.md)
+[examples/README.md](https://github.com/maiani/vecview/blob/v0.7.0/examples/README.md)
 for the full list and what each needs; several typeset their labels with
 [VecTeX](https://github.com/maiani/vectex), which needs TeX.
 
@@ -345,14 +345,14 @@ VecView works independently of both projects.
 ## Documentation
 
 - [Documentation on Read the Docs](https://vecview.readthedocs.io/)
-- [Cameras](https://github.com/maiani/vecview/blob/v0.6.0/docs/cameras.md)
-- [Scenes and layers](https://github.com/maiani/vecview/blob/v0.6.0/docs/scenes.md)
-- [Shapes](https://github.com/maiani/vecview/blob/v0.6.0/docs/shapes.md)
-- [Outlines](https://github.com/maiani/vecview/blob/v0.6.0/docs/outlines.md)
-- [Animation](https://github.com/maiani/vecview/blob/v0.6.0/docs/animation.md)
-- [Gallery](https://github.com/maiani/vecview/blob/v0.6.0/docs/gallery.md)
-- [Embedding a scene](https://github.com/maiani/vecview/blob/v0.6.0/docs/embedding.md)
-- [Development](https://github.com/maiani/vecview/blob/v0.6.0/docs/development.md)
+- [Cameras](https://github.com/maiani/vecview/blob/v0.7.0/docs/cameras.md)
+- [Scenes and layers](https://github.com/maiani/vecview/blob/v0.7.0/docs/scenes.md)
+- [Shapes](https://github.com/maiani/vecview/blob/v0.7.0/docs/shapes.md)
+- [Outlines](https://github.com/maiani/vecview/blob/v0.7.0/docs/outlines.md)
+- [Animation](https://github.com/maiani/vecview/blob/v0.7.0/docs/animation.md)
+- [Gallery](https://github.com/maiani/vecview/blob/v0.7.0/docs/gallery.md)
+- [Embedding a scene](https://github.com/maiani/vecview/blob/v0.7.0/docs/embedding.md)
+- [Development](https://github.com/maiani/vecview/blob/v0.7.0/docs/development.md)
 
 ## License
 

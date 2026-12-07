@@ -5,7 +5,7 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
-Planned version: 0.7.0 (beta).
+## [0.7.0] - 2026-12-07
 
 ### Added
 

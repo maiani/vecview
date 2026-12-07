@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vecview"
-version = "0.6.0"
+version = "0.7.0"
 description = "Layered 3D scenes that render to SVG, for scientific schematics"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -12,7 +12,7 @@ authors = [{ name = "Andrea Maiani", email = "dev@andreamaiani.com" }]
 license = "MIT"
 keywords = ["svg", "3d", "vector-graphics", "figures", "axonometric"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
