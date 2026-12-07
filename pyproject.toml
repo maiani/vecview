@@ -27,7 +27,7 @@ classifiers = [
 dependencies = ["contourpy>=1.2", "numpy>=1.26", "shapely>=2.0", "svg.py>=1.10"]
 
 [project.urls]
-Documentation = "https://github.com/maiani/vecview/blob/main/docs/index.md"
+Documentation = "https://vecview.readthedocs.io/"
 Changelog = "https://github.com/maiani/vecview/blob/main/CHANGELOG.md"
 Source = "https://github.com/maiani/vecview"
 Issues = "https://github.com/maiani/vecview/issues"

@@ -1,5 +1,6 @@
 [project]
 site_name = "VecView"
+site_url = "http://localhost:8000/"
 site_description = "Layered 3D scenes that render to SVG"
 docs_dir = "docs"
 site_dir = "site"
