@@ -335,13 +335,12 @@ slab, is the usual sign of a projection bug.
 ## Related projects
 
 VecView is developed alongside [FigWorks](https://github.com/maiani/figworks),
-which composes multi-panel figures, and two other producers of editable SVG:
-[VecTeX](https://github.com/maiani/vectex) (TeX equations) and
-[VecWire](https://github.com/maiani/vecwire) (circuit schematics). All four
-share one premise: figures generated from code, with stable ids and
-byte-identical output, that stay editable in Inkscape.
+which composes multi-panel figures, and
+[VecTeX](https://github.com/maiani/vectex), which typesets equations and TikZ
+drawings. All three produce editable SVG with stable IDs and byte-identical
+output for fixed inputs and tools.
 
-VecView depends on none of them and contains no code specific to any of them.
+VecView works independently of both projects.
 
 ## Documentation
 

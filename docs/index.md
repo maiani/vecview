@@ -128,14 +128,12 @@ editable file. See the [gallery](gallery.md).
 ## Related projects
 
 VecView is developed alongside [FigWorks](https://github.com/maiani/figworks),
-which composes multi-panel figures, and two other producers of editable SVG:
-[VecTeX](https://github.com/maiani/vectex) (TeX equations) and
-[VecWire](https://github.com/maiani/vecwire) (circuit schematics). The four form
-a suite for publication figures, and each is usable on its own.
+which composes multi-panel figures, and
+[VecTeX](https://github.com/maiani/vectex), which typesets equations and TikZ
+drawings.
 
-VecView depends on none of them and contains no code specific to any of them. A
-composition layer needs only [`Scene.to_svg_document()`](embedding.md), so the
-integration costs no import in either direction.
+VecView works independently of both projects. A composition layer needs only
+[`Scene.to_svg_document()`](embedding.md) to place a scene.
 
 ## Next
 
