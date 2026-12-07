@@ -12,12 +12,17 @@ It renders with the scene's active camera, `scene.camera`, and the scene's own
 object with a `to_svg_document()` method can place a scene without VecView
 knowing anything about it, and without VecView gaining a dependency.
 
-When you enable caching in FigWorks, adding a static scene automatically reuses
-its SVG on later runs. VecView supplies a content key through
-`scene.svg_cache_key()`. The key covers the active camera, page settings,
-drawing operations, and renderer versions. Scenes with animation tracks,
-custom cameras or engines, or opaque inputs such as embedded SVG elements
-return `None` and render afresh.
+A consumer that caches renders can ask a static scene for a content key,
+`scene.svg_cache_key()`, and reuse the SVG it stored under an equal key. The
+key covers the active camera, page settings, drawing operations, and renderer
+versions. An svg.py element given to `add`, `add_def` or `slot`, such as a
+prerendered label or a pattern, counts by its markup, which is what the
+document holds. Scenes with animation tracks, custom cameras or engines, or
+inputs of any other type return `None` and render afresh.
+
+The renderer version is VecView's release number. A checkout of unreleased
+work reports the last release, so its keys do not change with its code: clear
+a consumer's cache after changing VecView itself.
 
 ## What a consumer needs from the document
 

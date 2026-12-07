@@ -42,10 +42,11 @@ on its own side.
     `_elements.py` and Python engine modules (`_svg.py`, `_canvas.py`,
     `_solids.py` and the perspective canvases), and for animation
     `animation/_svg.py` and `animation/_refs.py`. `_drawing.py` imports it only
-    to check what `slot` is given, and `_occlusion.py` only for a type.
-    `shapes.py`, `camera.py`, `projections.py`, `_place.py`,
-    `_solid_drawing.py`, `_planar.py`, `_tracks.py`, `animation/_transforms.py`,
-    `_face.py`, `_cut.py`, and `_line_art.py` never do.
+    to check what `slot` is given, `_scene_key.py` only to recognise the
+    elements a scene is given, and `_occlusion.py` only for a type. `shapes.py`,
+    `camera.py`, `projections.py`, `_place.py`, `_solid_drawing.py`,
+    `_planar.py`, `_tracks.py`, `animation/_transforms.py`, `_face.py`,
+    `_cut.py`, and `_line_art.py` never do.
   - `shapes.py` re-exports `Face` from `_face.py`, which `_cut.py` (cutting a
     solid open) shares, and `cut` from `_cut.py`. `_line_art.py` decides which
     edges of a faceted solid to ink from which faces face the camera, which the

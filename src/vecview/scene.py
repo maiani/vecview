@@ -262,8 +262,10 @@ class Scene(_SolidDrawing):
         """A content key for this static SVG, or None when a fresh render is needed.
 
         Covers the active camera, page settings, recorded operations and renderer
-        versions. Tracks, custom engines or cameras, and opaque inputs such as
-        embedded SVG elements require a fresh render.
+        versions. An svg.py element given to :meth:`add`, :meth:`add_def` or
+        ``slot`` counts by its markup, which is what the document holds. Tracks,
+        custom engines or cameras, and inputs of any other type require a fresh
+        render.
         """
         from vecview._scene_key import scene_key
         from vecview.projections import ObliqueCamera, OrthographicCamera, PerspectiveCamera

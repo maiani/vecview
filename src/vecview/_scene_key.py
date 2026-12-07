@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 import shapely
+import svg
 
 from vecview._face import Face
 from vecview._types import Region
@@ -48,6 +49,9 @@ def _value(value: Any) -> Any:
         return ("dict", tuple((_value(k), _value(v)) for k, v in value.items()))
     if kind is Region:
         return ("region", _value(value.exterior), _value(value.holes))
+    if isinstance(value, svg.Element):
+        # The document holds the element as its markup, so the markup identifies it.
+        return ("svg", kind.__module__, kind.__qualname__, str(value))
     raise TypeError("scene contains an opaque render input")
 
 
