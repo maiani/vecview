@@ -45,8 +45,8 @@ OrthographicCamera(azim_deg, elev_deg, scale, origin=(0, 0, 0))
 ```
 
 `azim_deg` and `elev_deg` give the direction the camera looks *from* (azimuth
-counter-clockwise from `+x`, elevation above the `xy` plane), `scale` is SVG user
-units per world unit, and `origin` is the world point that lands on the SVG
+counter-clockwise from `+x`, elevation above the `xy` plane), `scale` is SVG
+user units per world unit, and `origin` is the world point that lands on the SVG
 origin. Because `right` and `up` are genuinely orthonormal here, this class
 exposes them:
 
@@ -71,16 +71,17 @@ exactly 30° below the horizon — which is why a 30-60 set square draws an
 isometric view. Both numbers are exported: `ISOMETRIC_RATIO` is `√(2/3)` and
 `ISOMETRIC_ELEV_DEG` the elevation `35.264…°` that produces it.
 
-**Both angles are forced, not just the elevation.** Requiring the horizontal axes
-to share a ratio gives
+**Both angles are forced, not just the elevation.** Requiring the horizontal
+axes to share a ratio gives
 
 $$(\sin^2 a - \cos^2 a)(1 - \sin^2 e) = 0,$$
 
 so the azimuth must be an odd multiple of 45°. The four such azimuths are all
 isometric and differ only in which octant you view from; anything else raises.
 
-Draftsmen usually scale an "isometric drawing" back up by `1 / 0.8165` so the axes
-measure true length. Pass a correspondingly larger `scale` if you want that.
+Draftsmen usually scale an "isometric drawing" back up by `1 / 0.8165` so the
+axes measure true length. Pass a correspondingly larger `scale` if you want
+that.
 
 ### Dimetric
 
@@ -88,15 +89,16 @@ measure true length. Pass a correspondingly larger `scale` if you want that.
 OrthographicCamera.dimetric(scale, ratio=0.5, origin=(0, 0, 0))
 ```
 
-The azimuth is fixed at 45°, which is what makes `x` and `y` share a ratio at any
-elevation; `ratio` — the vertical foreshortening as a fraction of the horizontal
-one — then picks the elevation:
+The azimuth is fixed at 45°, which is what makes `x` and `y` share a ratio at
+any elevation; `ratio` — the vertical foreshortening as a fraction of the
+horizontal one — then picks the elevation:
 
 $$\sin^2 e = \frac{2 - r^2}{2 + r^2}.$$
 
-`ratio=1` is isometric, and the default `0.5` is the drafting standard `1:1:0.5`,
-putting the receding axes 41.4° below the horizon. `ratio` must lie in
-`(0, √2]`; at `√2` the elevation reaches zero and the ground plane is edge-on.
+`ratio=1` is isometric, and the default `0.5` is the drafting standard
+`1:1:0.5`, putting the receding axes 41.4° below the horizon. `ratio` must lie
+in `(0, √2]`; at `√2` the elevation reaches zero and the ground plane is
+edge-on.
 
 ### Choosing angles by hand
 
@@ -127,8 +129,8 @@ angles between 0° and 90°). `depth_ratio` must be positive, and `angle_deg` mu
 not be a multiple of 180°, which would lay `y` along the horizontal.
 
 Oblique is **not** axonometric: its rays are not perpendicular to the projection
-plane, so no choice of azimuth and elevation reproduces it. It is still parallel,
-so every guarantee this package rests on continues to hold.
+plane, so no choice of azimuth and elevation reproduces it. It is still
+parallel, so every guarantee this package rests on continues to hold.
 
 ## PerspectiveCamera
 
@@ -138,36 +140,39 @@ scene.save("perspective.svg", camera=cam)
 ```
 
 The angles locate the eye relative to `origin`, as for an orthographic camera.
-`distance` is the eye-to-origin distance in world units. `scale` is SVG units per
-world unit at the target plane; increasing distance at fixed scale approaches
-the corresponding orthographic view. `eye`, `right`, and `up` are world vectors.
-`scale > 0` and `0 < near < distance` are required; every parameter must be finite.
+`distance` is the eye-to-origin distance in world units. `scale` is SVG units
+per world unit at the target plane; increasing distance at fixed scale
+approaches the corresponding orthographic view. `eye`, `right`, and `up` are
+world vectors. `scale > 0` and `0 < near < distance` are required; every
+parameter must be finite.
 
-`near` is measured forward from the eye. Direct `project`/`at` calls reject points
-before it. Scene rendering clips geometry before dividing: polygons retain holes
-and disconnected regions, lines retain separate runs, and curved solids retain
-only the visible side of the clipping plane. A scene whose geometry is entirely
-clipped renders an empty finite viewport; a scene with no authored geometry
-still raises. Text and slots disappear when their anchors are clipped.
+`near` is measured forward from the eye. Direct `project`/`at` calls reject
+points before it. Scene rendering clips geometry before dividing: polygons
+retain holes and disconnected regions, lines retain separate runs, and curved
+solids retain only the visible side of the clipping plane. A scene whose
+geometry is entirely clipped renders an empty finite viewport; a scene with no
+authored geometry still raises. Text and slots disappear when their anchors are
+clipped.
 
 A filled sphere remains visible when only a cap extends beyond the near plane.
 A clipped polygon keeps its stroke on the surviving original edges, including
 their joins, end caps, and dash pattern. The cut closes the fill.
 
 `depth` is geometric distance from the target plane, positive toward the eye.
-Visibility internally interpolates reciprocal forward distance, because geometric
-depth is not affine in screen coordinates. Layers and transparency keep their
-usual semantics; perspective does not enable sorting automatically.
+Visibility internally interpolates reciprocal forward distance, because
+geometric depth is not affine in screen coordinates. Layers and transparency
+keep their usual semantics; perspective does not enable sorting automatically.
 
-Native curve sampling uses `Scene(tolerance=0.1)` in SVG units (finite and greater
-than `0.01`). Exact sphere and end-disk ellipses stay native SVG when possible.
-Clipped conics and tube outlines use bounded paths. The visibility solver's
-separate 0.5-unit contour resolution still applies to curved intersections.
-Path subdivision raises `ValueError` if a 65,536-segment budget is exhausted.
+Native curve sampling uses `Scene(tolerance=0.1)` in SVG units (finite and
+greater than `0.01`). Exact sphere and end-disk ellipses stay native SVG when
+possible. Clipped conics and tube outlines use bounded paths. The visibility
+solver's separate 0.5-unit contour resolution still applies to curved
+intersections. Path subdivision raises `ValueError` if a 65,536-segment budget
+is exhausted.
 
 ## The hierarchy
 
-```
+```text
 Camera                    the projection contract, and nothing more
 ├── ParallelCamera        affine: screen offsets are position-independent
 │   ├── OrthographicCamera    axonometric, aimed by azimuth and elevation
@@ -175,17 +180,18 @@ Camera                    the projection contract, and nothing more
 └── PerspectiveCamera     pinhole: rays converge at the eye
 ```
 
-`Camera` is abstract and promises only four things: `project`, `at`, `depth`, and
-`visible`. The affine machinery lives on `ParallelCamera`, and the split is
+`Camera` is abstract and promises only four things: `project`, `at`, `depth`,
+and `visible`. The affine machinery lives on `ParallelCamera`, and the split is
 load-bearing rather than tidy-minded. `direction`, `screen_basis`,
 `foreshortening`, and `plane_matrix` all assume that a screen offset does not
 depend on *where* in the scene you are — true for a parallel projection, false
-for a perspective one. `PerspectiveCamera` therefore subclasses
-`Camera` directly, and keeping those four one level down is what stops them from
-becoming a silent wrong answer.
+for a perspective one. `PerspectiveCamera` therefore subclasses `Camera`
+directly, and keeping those four one level down is what stops them from becoming
+a silent wrong answer.
 
-`visible` is abstract for the same reason: a parallel camera decides from a face's
-outward normal alone, while a perspective camera has to ask where the face *is*.
+`visible` is abstract for the same reason: a parallel camera decides from a
+face's outward normal alone, while a perspective camera has to ask where the
+face *is*.
 
 Scene rendering selects a canvas for the camera family once, then replays the
 same recorded operations. Perspective-specific clipping and conics do not run
@@ -201,17 +207,17 @@ cam.direction(vector)  # a displacement -> a screen displacement
 cam.depth(points)  # signed distance along the view axis; larger is nearer
 ```
 
-`project` subtracts `origin`; `direction` does not, because a displacement has no
-position and moving the camera must not change it. Reach for `direction` when
-asking *how far does this move on screen*, and `project` when asking *where does
-this land*.
+`project` subtracts `origin`; `direction` does not, because a displacement has
+no position and moving the camera must not change it. Reach for `direction` when
+asking *how far does this move on screen*, and `project` when asking
+*where does this land*.
 
 ## `screen_basis` — placing things inside a projected plane
 
-At an azimuth of 35°, neither `+x` nor `+y` moves a point horizontally across the
-picture, so nudging something "a bit to the right and forward" by eye is guesswork.
-`screen_basis` returns the two unit world vectors in a plane that *do* move a
-point purely right and purely down on screen:
+At an azimuth of 35°, neither `+x` nor `+y` moves a point horizontally across
+the picture, so nudging something "a bit to the right and forward" by eye is
+guesswork. `screen_basis` returns the two unit world vectors in a plane that
+*do* move a point purely right and purely down on screen:
 
 ```python
 horizontal, down = cam.screen_basis()  # in the z = 0 plane
@@ -221,11 +227,11 @@ spots = [-3.0 * horizontal + 1.7 * down, +3.0 * horizontal + 1.7 * down]
 ```
 
 Both vectors lie in the plane and have unit length, so the coefficients are in
-world units — usually what you want, since the geometry they position is in world
-units too.
+world units — usually what you want, since the geometry they position is in
+world units too.
 
-A plane seen exactly edge-on projects to a line and has no such basis; asking for
-one raises `ValueError` rather than returning something arbitrary.
+A plane seen exactly edge-on projects to a line and has no such basis; asking
+for one raises `ValueError` rather than returning something arbitrary.
 
 !!! warning "Not the right choice for embedding content"
 
@@ -261,8 +267,8 @@ edges.
 
 ## Back-face culling
 
-`box_faces` returns all six faces of a box. `visible` keeps the ones whose outward
-normals point at the camera:
+`box_faces` returns all six faces of a box. `visible` keeps the ones whose
+outward normals point at the camera:
 
 ```python
 slab = vecview.box_faces(center=(0, 0, -0.45), size=(11, 9, 0.9))
@@ -286,11 +292,11 @@ What it does **not** do is resolve one object occluding another. That is the
     set to `Scene.faces(..., cull=True)` instead and let each camera decide when
     it renders.
 
-`ParallelCamera.faces_camera(normal)` is the single-normal form for parallel views;
-perspective culling also needs where a face is, so use `visible(faces)` or the
-scene's `cull=True` there. Both `faces_camera` and `visible` take a `tol`; raise
-it above `0` to also drop faces seen so nearly edge-on that they project to
-slivers.
+`ParallelCamera.faces_camera(normal)` is the single-normal form for parallel
+views; perspective culling also needs where a face is, so use `visible(faces)`
+or the scene's `cull=True` there. Both `faces_camera` and `visible` take a
+`tol`; raise it above `0` to also drop faces seen so nearly edge-on that they
+project to slivers.
 
 ## A parallel projection of your own
 

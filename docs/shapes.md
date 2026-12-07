@@ -1,8 +1,8 @@
 # Shapes
 
-Functions here return world-space point arrays, `Region` objects with holes,
-or lists of `Face` for solids. Nothing in this module knows about a camera, a style,
-or SVG.
+Functions here return world-space point arrays, `Region` objects with holes, or
+lists of `Face` for solids. Nothing in this module knows about a camera, a
+style, or SVG.
 
 That is worth stating plainly because it is what makes the geometry testable as
 numbers, and it means one polygon can be drawn twice with different fills, or
@@ -22,17 +22,18 @@ vecview.in_plane_dir(angle_deg, u=(1, 0, 0), v=(0, 1, 0))
 ```
 
 `in_plane_dir` gives a unit direction at `angle_deg` from `u`, rotating toward
-`v`. The default axes cover the common case — an angle measured in the `xy` plane
-from `+x`, as crystal and polarization angles usually are:
+`v`. The default axes cover the common case — an angle measured in the `xy`
+plane from `+x`, as crystal and polarization angles usually are:
 
 ```python
 q = vecview.in_plane_dir(22.5)  # 22.5 degrees off +x, in-plane
 z_tilt = vecview.in_plane_dir(30, u=(1, 0, 0), v=(0, 0, 1))  # tilted out of plane
 ```
 
-`unit` returns a zero vector unchanged rather than raising. Degenerate directions
-turn up naturally in generated geometry — a wave with zero amplitude, a box with
-zero thickness — and a silent zero draws as nothing, which is the intended result.
+`unit` returns a zero vector unchanged rather than raising. Degenerate
+directions turn up naturally in generated geometry — a wave with zero amplitude,
+a box with zero thickness — and a silent zero draws as nothing, which is the
+intended result.
 
 ## Rectangles and boxes
 
@@ -42,8 +43,8 @@ vecview.box_faces(center, size)  ->  list[Face]
 ```
 
 `rect_shape` is a rectangle centred on `center` in the plane spanned by `u` and
-`v`, with full extents `du` and `dv`. Both axes are normalized for you, so passing
-an unnormalized direction does not silently stretch the rectangle.
+`v`, with full extents `du` and `dv`. Both axes are normalized for you, so
+passing an unnormalized direction does not silently stretch the rectangle.
 
 `box_faces` returns all six faces of an axis-aligned box, each wound
 counter-clockwise about its outward normal. **`size` is the full extent, not the
@@ -59,9 +60,10 @@ class Face(NamedTuple):
 
 Every function below that returns solids returns `Face`s. Carrying the normal
 alongside the points is what lets back-face culling —
-[`Camera.visible`](cameras.md#back-face-culling), or `Scene.faces(..., cull=True)`
-— work without the caller reasoning about which octant the camera sits in, and
-`name` is what lets you style the top differently from the sides:
+[`Camera.visible`](cameras.md#back-face-culling), or
+`Scene.faces(..., cull=True)` — work without the caller reasoning about which
+octant the camera sits in, and `name` is what lets you style the top differently
+from the sides:
 
 ```python
 slab = vecview.box_faces(center=(0, 0, -0.45), size=(11, 9, 0.9))
@@ -118,16 +120,15 @@ scene.faces(20, solid, cull=True, fill="#9bb8e0", stroke="#33475b", id="washer")
 Caps are faces with holes, drawn as one even-odd `<path>`, with the holes wound
 opposite to the exterior. `face.region` exposes these boundaries as a Region.
 Each hole sweeps walls facing into the hole, named `"hole{k}_side-{i}"`; drawn
-with `faces(..., id="plate")`, the id is `plate-hole0_sidem3`, as an outer wall's
-is `plate-sidem3`.
-Hole walls come first, then cap, base and outer walls, so `faces(...,
-cull=True)` paints the far side of a hole under the cap, and pick a holed
-solid's cap by name (`"+z"`), not by index. That painting is exact for one
-convex hole -- a ring, a washer, a tube -- and for holes too shallow to show
+with `faces(..., id="plate")`, the id is `plate-hole0_sidem3`, as an outer
+wall's is `plate-sidem3`. Hole walls come first, then cap, base and outer walls,
+so `faces(..., cull=True)` paints the far side of a hole under the cap, and pick
+a holed solid's cap by name (`"+z"`), not by index. That painting is exact for
+one convex hole -- a ring, a washer, a tube -- and for holes too shallow to show
 through each other. A deep plate with several holes needs a depth-sorted layer,
 because which hole lies behind which depends on the camera, and so does a
-non-convex hole, whose walls can hide each other.
-[`outlines`](outlines.md) builds these regions with booleans and offsets;
+non-convex hole, whose walls can hide each other. [`outlines`](outlines.md)
+builds these regions with booleans and offsets;
 [`annulus`](#annular-sectors-and-rings) returns a ring.
 
 Either way, walls drawn one polygon each show hairline seams where their
@@ -164,9 +165,9 @@ above. To build a section in 2D first — a wire with a film on some facets, a
 gate with a notch — see [Outlines](outlines.md), whose `to_plane` lifts it into
 the plane to sweep.
 
-The section can be a [Region with holes](#shapes-with-holes) in one plane,
-which sweeps a tube or a hollow fin. Hole walls again come first, then start,
-end and the outer walls. Hole wall `"hole{k}_side-{i}"` still names the input edge,
+The section can be a [Region with holes](#shapes-with-holes) in one plane, which
+sweeps a tube or a hollow fin. Hole walls again come first, then start, end and
+the outer walls. Hole wall `"hole{k}_side-{i}"` still names the input edge,
 regardless of winding:
 
 ```python
@@ -203,9 +204,9 @@ vecview.circle_shape(center, radius, normal, n=64)
 ```
 
 A circle in the plane through `center`, as an `n`-gon. There is no duplicated
-closing point, so `Scene.polygon` closes it cleanly and `n` is exactly the vertex
-count. The in-plane rotation is arbitrary but deterministic, which is what matters
-for reproducible output.
+closing point, so `Scene.polygon` closes it cleanly and `n` is exactly the
+vertex count. The in-plane rotation is arbitrary but deterministic, which is
+what matters for reproducible output.
 
 ```python
 vecview.ellipse_shape(center, u, v, a, b, n=64)
@@ -240,15 +241,15 @@ vecview.double_arrow_shape(center, direction, length, normal, shaft_w, head_w, h
 vecview.path_arrow_shape(path, normal, shaft_w, head_w, head_len)
 ```
 
-All three are **flat polygons**, not strokes — they lie in the plane through their
-anchor point with the given `normal`, and so foreshorten with the geometry they
-label. That is the reason to prefer them over a stroked line with a marker: an
-in-plane arrow on a slab face should compress as the slab does.
+All three are **flat polygons**, not strokes — they lie in the plane through
+their anchor point with the given `normal`, and so foreshorten with the geometry
+they label. That is the reason to prefer them over a stroked line with a marker:
+an in-plane arrow on a slab face should compress as the slab does.
 
-`length` is measured tail-to-tip, and `head_len` back from the tip. `pivot="tip"`
-ends the arrow at `origin`, on what it points at, and `pivot="mid"` centres it
-there — the natural choice for a texture of spins, where the anchor is a lattice
-site. Any other `pivot` raises `ValueError`:
+`length` is measured tail-to-tip, and `head_len` back from the tip.
+`pivot="tip"` ends the arrow at `origin`, on what it points at, and
+`pivot="mid"` centres it there — the natural choice for a texture of spins,
+where the anchor is a lattice site. Any other `pivot` raises `ValueError`:
 
 ```python
 scene.polygon(
@@ -309,7 +310,8 @@ The quads of a parametric surface sampled on a grid: `x`, `y` and `z` are 2D
 arrays of one shape, from `np.meshgrid` for a height field or from any
 parametrization. Quad `(i, j)` is named `"q-{i}-{j}"` and wound
 counter-clockwise about its normal, `∂/∂i × ∂/∂j` — upward for a height field
-from `meshgrid(..., indexing="ij")`. A polar grid gives a cone or a band surface:
+from `meshgrid(..., indexing="ij")`. A polar grid gives a cone or a band
+surface:
 
 ```python
 k, t = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 2 * np.pi, 57), indexing="ij")
@@ -330,11 +332,11 @@ vecview.convex_polyhedron(vertices, tol=1e-9)  ->  list[Face]
 vecview.trim_corners(faces, radius, n=8)  ->  list[Face]
 ```
 
-`convex_polyhedron` returns the faces of the convex hull of `vertices`, each wound
-counter-clockwise about its outward normal and named `"face-{k}"` in a
+`convex_polyhedron` returns the faces of the convex hull of `vertices`, each
+wound counter-clockwise about its outward normal and named `"face-{k}"` in a
 deterministic order. Coplanar vertices merge into one polygonal face, so the
-truncated octahedron of an fcc Brillouin zone comes out as eight hexagons and six
-squares rather than triangles. Interior points are ignored. The search tests
+truncated octahedron of an fcc Brillouin zone comes out as eight hexagons and
+six squares rather than triangles. Interior points are ignored. The search tests
 every vertex triple against every vertex — instant for the tens of vertices of a
 zone or a coordination polyhedron, and not meant for a mesh of thousands.
 
@@ -356,15 +358,15 @@ scene.edges(10, octahedron, trim=r_o, stroke="#2d5c94")
 vecview.revolve(profile, *, sweep_deg=(0, 360), axis=(0, 0, 1), origin=(0, 0, 0), n=96)  ->  list[Face]
 ```
 
-The solid a lathe makes: a profile turned about an axis.  The profile is drawn
+The solid a lathe makes: a profile turned about an axis. The profile is drawn
 in a half-plane through the axis as `(r, z)` pairs — `r >= 0` the distance from
 the axis, `z` the height along it from `origin` — so a rectangle away from the
 axis turns into a thick tube, one against it into a cylinder, and a stepped or
-curved outline into a bobbin, a flask, or the electrodes of a vacuum tube.  A
+curved outline into a bobbin, a flask, or the electrodes of a vacuum tube. A
 `Region` with holes leaves hollow rings inside.
 
 The turn runs over `sweep_deg`, counter-clockwise about `axis` from `+x` (from
-`+y` for an axis along `x`), as `annulus_sector` measures.  Anything short of a
+`+y` for an axis along `x`), as `annulus_sector` measures. Anything short of a
 full turn leaves the solid open, capped by the profile itself as faces
 `"start"` and `"end"`: the section of a cutaway, in a style of its own.
 
@@ -380,11 +382,11 @@ scene.sort_by_depth(20)
 
 The walls are flat facets, `n` per full turn; facet `j` of the profile edge from
 vertex `i` to `i + 1`, as given, is `"side-{i}-{j}"`, and of hole `k`,
-`"hole{k}_side-{i}-{j}"`.  Facets beside the axis are triangles, and an edge
-along it has none.  Drawn with `faces`, the facets fill the solid without
+`"hole{k}_side-{i}-{j}"`. Facets beside the axis are triangles, and an edge
+along it has none. Drawn with `faces`, the facets fill the solid without
 seams in one colour; [`line_art`](scenes.md#hidden-lines) draws its outline
 — silhouette, rims, and cut — and leaves the seams out, so the solid reads as
-curved.  The faces close a solid, so `cut` opens it further.
+curved. The faces close a solid, so `cut` opens it further.
 
 ## Cutaways
 
@@ -410,14 +412,16 @@ scene.faces(10, section, cull=True, fill="#cfe6d5", id="wire-section")
 ```
 
 The faces must close a solid, each wound counter-clockwise about its outward
-normal — as `box_faces`, `prism_faces`, `extrude`, and `convex_polyhedron` return
-them — and the solid may be non-convex. Curved solids drawn by the scene (spheres,
-cylinders) are not faces and cannot be cut; a turned one from `revolve` is. A plane across a hollow solid — a
-tube cut square — leaves a cap with a hole in it. Every face is clipped as a planar region, including concave faces without holes; where the plane runs through a hole,
-or along one of its sides, the hole opens into a notch in the outline. Should
-clipping split such a face, its pieces are named `"{name}-0"`, `"{name}-1"`, ….
-A face lying in the plane itself is dropped, and the cap takes its place. Faces
-that do not close up along the cut raise `ValueError`.
+normal — as `box_faces`, `prism_faces`, `extrude`, and `convex_polyhedron`
+return them — and the solid may be non-convex. Curved solids drawn by the scene
+(spheres, cylinders) are not faces and cannot be cut; a turned one from
+`revolve` is. A plane across a hollow solid — a tube cut square — leaves a cap
+with a hole in it. Every face is clipped as a planar region, including concave
+faces without holes; where the plane runs through a hole, or along one of its
+sides, the hole opens into a notch in the outline. Should clipping split such a
+face, its pieces are named `"{name}-0"`, `"{name}-1"`, …. A face lying in the
+plane itself is dropped, and the cap takes its place. Faces that do not close up
+along the cut raise `ValueError`.
 
 ## Waves
 
@@ -440,9 +444,9 @@ pts = vecview.sine_ribbon(start, axis, total, e_abs, envelope, wavelength=1.7, n
 
 ### Keeping a pair of waves legible
 
-Two components of the same beam are each an exact sine, but the *pair* has to stay
-visually separable. If their projected screen amplitudes come out near-equal with
-opposite sign, the traces cross at every node and chain into lens shapes instead
-of reading as two waves. Using the physically correct component amplitudes
-usually avoids this; if it does not, change the incoming polarization angle rather
-than fudging the amplitudes.
+Two components of the same beam are each an exact sine, but the *pair* has to
+stay visually separable. If their projected screen amplitudes come out
+near-equal with opposite sign, the traces cross at every node and chain into
+lens shapes instead of reading as two waves. Using the physically correct
+component amplitudes usually avoids this; if it does not, change the incoming
+polarization angle rather than fudging the amplitudes.

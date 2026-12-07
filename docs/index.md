@@ -97,13 +97,13 @@ for name in scene.cameras:
     scene.save(f"slab_{name}.svg", name)
 ```
 
-The camera given to `Scene(...)`, or set later as `scene.camera` — a camera, or a
-name from `scene.cameras` — is the active one, which `to_svg_document` uses.
+The camera given to `Scene(...)`, or set later as `scene.camera` — a camera, or
+a name from `scene.cameras` — is the active one, which `to_svg_document` uses.
 
 ## Flat content inside the scene
 
-`Scene.plane` reserves a rectangle of a world plane for a plot, an equation, or a
-bitmap, so it lies *in* the picture rather than on top of it. The embedding is
+`Scene.plane` reserves a rectangle of a world plane for a plot, an equation, or
+a bitmap, so it lies *in* the picture rather than on top of it. The embedding is
 exact: a parallel projection is affine, so restricted to a plane it is still
 affine — precisely what an SVG `matrix` expresses. `Scene.slot` is its upright
 sibling, pinning a label to a world point. Both reserve an empty group that the
@@ -114,16 +114,16 @@ tool composing the page fills; see [Embedding a scene](embedding.md).
 Draw order is an explicit layer stack. For a schematic with a beam passing
 through a translucent slab, deciding what occludes what by hand is worth more
 than getting it automatically and almost right: the beam above the slab, the
-attenuated segment inside it, and the emerging beam below are three draw calls at
-three layers, and no automatic rule orders them correctly against a partially
+attenuated segment inside it, and the emerging beam below are three draw calls
+at three layers, and no automatic rule orders them correctly against a partially
 transparent face.
 
 A lattice of hundreds of atoms is the opposite case, and a layer can opt in to
 [sorting by depth](scenes.md#sorting-by-depth) for it, which clips every element
-to what shows of it and drops or dashes lines where they pass behind. The curved solids —
-spheres, cylinders, cones, solid arrows, tubes — have exact outlines under every
-parallel projection, so a sorted layer of them stays a small, editable file. See
-the [gallery](gallery.md).
+to what shows of it and drops or dashes lines where they pass behind. The curved
+solids — spheres, cylinders, cones, solid arrows, tubes — have exact outlines
+under every parallel projection, so a sorted layer of them stays a small,
+editable file. See the [gallery](gallery.md).
 
 ## Related projects
 
@@ -139,8 +139,10 @@ integration costs no import in either direction.
 
 ## Next
 
-- [Cameras](cameras.md) — the hierarchy, the six projections, `screen_basis`, culling
-- [Scenes and layers](scenes.md) — objects and cameras, the layer stack, embedded planes
+- [Cameras](cameras.md) — the hierarchy, the six projections, `screen_basis`,
+    culling
+- [Scenes and layers](scenes.md) — objects and cameras, the layer stack,
+    embedded planes
 - [Shapes](shapes.md) — the world-space geometry catalogue
 - [Gallery](gallery.md) — the figures everyone draws, each from one script
 - [Embedding a scene](embedding.md) — handing the output to a larger document

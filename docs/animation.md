@@ -260,10 +260,11 @@ scale(part, factor, *, pivot=(0, 0, 0))  # p -> pivot + factor * (p - pivot)
 
 Any of their arguments may be a track too, and the copy then moves as it
 changes. Both keep the part's layers, ids, and classes and follow `place` in
-everything else: a right-handed turn in degrees about a non-zero axis, one positive uniform
-factor so every solid keeps its exact outline, screen sizes unscaled. They nest
-inside first: `rotate(scale(arm, 2, pivot=hinge), (0, 0, 1), 30, pivot=hinge)`
-grows the arm about its hinge, then swings it.
+everything else: a right-handed turn in degrees about a non-zero axis, one
+positive uniform factor so every solid keeps its exact outline, screen sizes
+unscaled. They nest inside first:
+`rotate(scale(arm, 2, pivot=hinge), (0, 0, 1), 30, pivot=hinge)` grows the arm
+about its hinge, then swings it.
 
 ## Where the bytes go
 

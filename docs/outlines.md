@@ -25,15 +25,17 @@ for name, section, fill in (("wire", wire, "#7fae8c"), ("al", al, "#9bb8e0")):
 
 Like [shapes](shapes.md), these are numbers only, with no camera or style.
 `rect` and `regular` return point arrays. Booleans return a list of `Region`
-objects; `offset` and `film` return one `Region`. Shapely performs planar topology.
+objects; `offset` and `film` return one `Region`. Shapely performs planar
+topology.
 
 ## Holes
 
-`vecview.Region(exterior, holes=())` represents one connected planar region.
-The exterior and holes are point arrays; input winding may be either direction.
-Results have a counter-clockwise exterior and clockwise holes, ordered by position.
-The record copies its coordinates into read-only arrays. Its `rings` property
-returns the exterior followed by the holes; these are boundaries, not components.
+`vecview.Region(exterior, holes=())` represents one connected planar region. The
+exterior and holes are point arrays; input winding may be either direction.
+Results have a counter-clockwise exterior and clockwise holes, ordered by
+position. The record copies its coordinates into read-only arrays. Its `rings`
+property returns the exterior followed by the holes; these are boundaries, not
+components.
 
 A collection of disconnected regions is a list of `Region` objects. An island
 inside a hole is a separate component. Lists of bare rings are deliberately
@@ -92,8 +94,8 @@ on a nanowire, an oxide on a mesa's side walls. Edge `i` runs from vertex `i` to
 lies on carry the same index. The edges must form one unbroken run, which may
 wrap past the last vertex (`[5, 0, 1]`). The film lies outside the body
 whichever way the outline winds, its ends are cut square to the first and last
-edge, and it never reaches into the body, so a film on a concave run stays out of
-the notch. A film on every edge is a shell all the way round, the shape
+edge, and it never reaches into the body, so a film on a concave run stays out
+of the notch. A film on every edge is a shell all the way round, the shape
 `Region(outside, [body])`. `film` takes an outline without holes.
 
 ## Combining
@@ -117,9 +119,9 @@ expect — `(gate,) = outlines.difference(...)` fails loudly if the notch cut th
 plate in two.
 
 A piece with a hole — a square with a smaller square cut out of its middle, or
-four strips joined into a frame — is a [Region](#holes) with interior boundaries. An
-outline that crosses or touches itself raises `ValueError`, as does a shape
-whose holes are not inside its outline and apart.
+four strips joined into a frame — is a [Region](#holes) with interior
+boundaries. An outline that crosses or touches itself raises `ValueError`, as
+does a shape whose holes are not inside its outline and apart.
 
 ## Lifting into 3D
 
@@ -127,8 +129,8 @@ whose holes are not inside its outline and apart.
 outlines.to_plane(outline, origin=(0, 0, 0), u=(1, 0, 0), v=(0, 1, 0))  ->  (n, 3) array, or Region
 ```
 
-The point `(x, y)` lands on `origin + x u + y v`, with `u` and `v` used as given:
-for a section across a wire that runs along `x`, `u = (0, 1, 0)` and
+The point `(x, y)` lands on `origin + x u + y v`, with `u` and `v` used as
+given: for a section across a wire that runs along `x`, `u = (0, 1, 0)` and
 `v = (0, 0, 1)`. The result is what [`extrude`](shapes.md#extrusions) sweeps and
 what `Scene.polygon` draws. A Region is lifted boundary by boundary and stays a
 Region; a plain array stays an array. Parallel `u` and `v` raise `ValueError`.

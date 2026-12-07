@@ -26,8 +26,8 @@ them with [VecTeX](https://github.com/maiani/vectex) 0.4 or newer
 (`pip install 'vectex>=0.4'`), which needs a TeX engine (`pdflatex`, `xelatex`,
 or `lualatex`) and `dvisvgm` on `PATH`; TeX Live and MiKTeX ship both. dvisvgm
 reads PDF through MuPDF's `mutool` when Ghostscript is 10.01 or newer
-(`mupdf-tools` on Debian and Ubuntu). Each renders its labels in one TeX run, with
-`vectex.render_many`, and holds them upright at their points with
+(`mupdf-tools` on Debian and Ubuntu). Each renders its labels in one TeX run,
+with `vectex.render_many`, and holds them upright at their points with
 `Scene.slot(..., content=...)`.
 
 ## Figures

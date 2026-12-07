@@ -13,9 +13,12 @@ Run all four before reporting a change complete:
 ```bash
 uv run ruff format --check .
 uv run ruff check .
+uv run rumdl check .
 uv run ty check
 uv run pytest
 ```
+
+Use `uv run rumdl fmt .` to format Markdown and wrap prose at 80 columns.
 
 The examples are also part of the surface being maintained. Run them after
 touching geometry or projection, and look at `examples/out/*.png` after
@@ -58,10 +61,11 @@ dimetric, and trimetric cases.
   build world-space geometry. `camera` and `projections` define the views.
   `Scene` records camera-independent operations. Static and animated SVG share
   the engine interface in [Render engines](scenes.md#render-engines).
-- **The Python engine** lives in `vecview.rendering.python`. It replays a batch
-  on a fresh parallel or perspective canvas. Its private modules own near-plane
-  clipping, visibility, line art and SVG emission for projected geometry.
-  Document framing, serialization and animation timing are shared by all engines.
+- **The Python engine** lives in `vecview.rendering.python`. It replays a
+    batch on a fresh parallel or perspective canvas. Its private modules own
+    near-plane clipping, visibility, line art and SVG emission for projected
+    geometry. Document framing, serialization and animation timing are shared by
+    all engines.
 - **Implementing an engine.** Each `DrawCall` carries a method name, positional
   arguments, keyword arguments and a tuple of CSS classes. Treat borrowed
   geometry and supplied SVG as read-only. Replay the operations in order,
@@ -119,8 +123,8 @@ before the document has loaded, though it plays correctly.
 - Test a projection through `foreshortening()`, not through its construction
   angles: the ratios are what the axonometric classification is defined by.
 - Rendering under a camera must stay byte-identical to building the scene with
-  that camera from the start; a parametrized test in `tests/test_scene.py` covers
-  all five projections.
+    that camera from the start; a parametrized test in `tests/test_scene.py`
+    covers all five projections.
 - `tests/test_document.py` pins the properties a consumer relies on: a parseable
   standalone document, a viewBox that agrees with `width`/`height`, geometry
   inside it, and byte-identical output across calls. It must not import any
@@ -145,8 +149,8 @@ builds both distributions (the wheel from the sdist), and runs
 3.12 to 3.15, must pass.
 
 Publishing goes through a
-[Trusted Publisher on PyPI](https://docs.pypi.org/trusted-publishers/), configured
-with these exact values:
+[Trusted Publisher on PyPI](https://docs.pypi.org/trusted-publishers/),
+configured with these exact values:
 
 | Field | Value |
 | --- | --- |
@@ -163,11 +167,14 @@ no PyPI API token is needed. See
 
 For a release:
 
-1. Update the version in `pyproject.toml` and `src/vecview/__init__.py` together.
-2. Move the relevant `Unreleased` changelog entries into a dated release section.
-   Update versioned README image and documentation URLs to the new tag.
+1. Update the version in `pyproject.toml` and `src/vecview/__init__.py`
+    together.
+2. Move the relevant `Unreleased` changelog entries into a dated release
+    section. Update versioned README image and documentation URLs to the new
+    tag.
 3. Run validation and build the wheel and sdist. Commit the release changes.
-4. Create and push the matching tag, such as `v0.2.0`. Its push triggers publishing.
+4. Create and push the matching tag, such as `v0.2.0`. Its push triggers
+    publishing.
 
 The workflow can also be dispatched manually with an existing tag to retry
 an upload. It always checks out `refs/tags/<tag>`, including for CI and builds.

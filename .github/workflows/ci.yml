@@ -31,6 +31,7 @@ jobs:
       - run: uv sync --all-extras --locked --python ${{ matrix.python-version }}
       - run: uv run ruff format --check .
       - run: uv run ruff check .
+      - run: uv run rumdl check .
       - run: uv run ty check
       - run: uv run pytest --cov --cov-report=term-missing
       - name: Install TeX and VecTeX for the examples' labels

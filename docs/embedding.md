@@ -77,17 +77,18 @@ forward distance in world units, not an arbitrarily rescaled homogeneous value.
 Append projected geometry directly beneath the reserved group. It has no affine
 plane transform. Ancestor transforms from later document placement still apply.
 
-Ordinary SVG transforms cannot express this mapping. Consumers must convert their
-supported fills, strokes, and glyph outlines into projected vector paths, or
-report unsupported content. The group is retained even when the plane is fully
-clipped, allowing the same fill-by-ID operation to produce no visible content.
-VecView never parses foreign SVG, and the reserved group does not act as an
-opaque visibility surface. Content ordering remains explicit through layers.
+Ordinary SVG transforms cannot express this mapping. Consumers must convert
+their supported fills, strokes, and glyph outlines into projected vector paths,
+or report unsupported content. The group is retained even when the plane is
+fully clipped, allowing the same fill-by-ID operation to produce no visible
+content. VecView never parses foreign SVG, and the reserved group does not act
+as an opaque visibility surface. Content ordering remains explicit through
+layers.
 
 ## Orientation
 
-Which world directions to use for the content's axes is a genuine choice, and the
-failure mode is mirrored or upside-down text.
+Which world directions to use for the content's axes is a genuine choice, and
+the failure mode is mirrored or upside-down text.
 
 **Under a parallel camera, content stays upright and unmirrored exactly when
 `a > 0` and `d > 0`** — its `+x` must project rightward and its `+y` downward:
@@ -98,19 +99,19 @@ assert a > 0 and d > 0
 ```
 
 A positive determinant is **not** sufficient. `ad − bc > 0` rules out mirroring,
-but a 180° rotation has a positive determinant too, which is the easy way to get a
-plot with every label upside down.
+but a 180° rotation has a positive determinant too, which is the easy way to get
+a plot with every label upside down.
 
 Note that world axes are not screen axes: at an azimuth of 35°, world `+x`
-projects to screen-*left* (`cam.right = [-0.57, 0.82, 0]`), so using it for content
-`+x` inverts the content. At that azimuth world `+y` projects rightward and world
-`+x` downward, so those are the axes to use.
+projects to screen-*left* (`cam.right = [-0.57, 0.82, 0]`), so using it for
+content `+x` inverts the content. At that azimuth world `+y` projects rightward
+and world `+x` downward, so those are the axes to use.
 
-`ParallelCamera.screen_basis()` also satisfies the rule, but it is usually the wrong tool
-here: its edges project to *pure* screen axes by construction, so the content lands
-as an upright screen rectangle — in the plane geometrically, yet visually pasted on,
-with no foreshortening cue. Use it to *place* things in a plane, not to embed
-content in one.
+`ParallelCamera.screen_basis()` also satisfies the rule, but it is usually the
+wrong tool here: its edges project to *pure* screen axes by construction, so the
+content lands as an upright screen rectangle — in the plane geometrically, yet
+visually pasted on, with no foreshortening cue. Use it to *place* things in a
+plane, not to embed content in one.
 
 ## Filling a slot
 
@@ -134,9 +135,9 @@ room matches the content exactly only when the scene is placed at 1:1.
 
 ## Settings that matter when embedding
 
-`to_svg_document()` takes no arguments, so a consumer cannot pass render options.
-Configure them on the constructor rather than at a `render` call that will never
-happen:
+`to_svg_document()` takes no arguments, so a consumer cannot pass render
+options. Configure them on the constructor rather than at a `render` call that
+will never happen:
 
 ```python
 scene = vecview.Scene(cam, pad=6, background=None)
@@ -152,16 +153,16 @@ scene = vecview.Scene(cam, pad=6, background=None)
   stroke widths and font sizes *relative* to the geometry, so keep it consistent
   across scenes sharing a page, or one will come out visibly heavier.
 - **The camera** is the active one. To hand over one scene seen two ways, pass
-  `scene.with_camera("cabinet")` — a copy whose active camera is another, by name
-  or directly — rather than switching `scene.camera` back and forth.
+    `scene.with_camera("cabinet")` — a copy whose active camera is another, by
+    name or directly — rather than switching `scene.camera` back and forth.
 
 `pad` and `background` are plain attributes, so they can also be set after the
 scene is built: `scene.pad = 0`.
 
 ## Ids survive
 
-Ids assigned while building a scene are emitted verbatim, and rendering refuses a
-document that uses one twice, so they stay reliable handles for selection or
+Ids assigned while building a scene are emitted verbatim, and rendering refuses
+a document that uses one twice, so they stay reliable handles for selection or
 restyling after placement:
 
 ```python
@@ -169,9 +170,9 @@ scene.polygon(20, marker, id="absorption-axis", fill="#d62828")
 ```
 
 Give `<defs>` elements distinct ids across scenes that will share a page. A
-consumer that hoists definitions into one shared `<defs>` may not namespace them,
-and two scenes both defining `#glow` leave `url(#glow)` resolving to whichever
-landed first — a silent wrong colour rather than an error.
+consumer that hoists definitions into one shared `<defs>` may not namespace
+them, and two scenes both defining `#glow` leave `url(#glow)` resolving to
+whichever landed first — a silent wrong colour rather than an error.
 
 The ids a scene generates derive from the ones you give, so they are as unique
 as yours: `slab-pz` per face, `{id}-profile` for a Gaussian's gradient,
@@ -181,9 +182,10 @@ as yours: `slab-pz` per face, `{id}-profile` for a Gaussian's gradient,
 - A sphere's highlight gradient is named after its colours,
   `ball-{fill}-{highlight}`. Every scene defines it identically, so a collision
   is harmless.
-- An element with no id that a sorted layer clips gets `visible-{n}` for its clip path, numbered
-  within its own scene, so two such scenes on one page can collide. Give the
-  elements of a sorted layer ids when the scene will share a page.
+- An element with no id that a sorted layer clips gets `visible-{n}` for its
+    clip path, numbered within its own scene, so two such scenes on one page can
+    collide. Give the elements of a sorted layer ids when the scene will share a
+    page.
 
 ## Export
 

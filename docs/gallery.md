@@ -1,9 +1,9 @@
 # Gallery
 
-The figures a physics or chemistry paper keeps redrawing, each built from code by
-one script in `examples/` and shown here as the SVG it writes. Every one
-is a few dozen lines of geometry: no layer is assigned per object, no occlusion
-is worked out by hand, and every element keeps the id it was given, so the file
+The figures a physics or chemistry paper keeps redrawing, each built from code
+by one script in `examples/` and shown here as the SVG it writes. Every one is a
+few dozen lines of geometry: no layer is assigned per object, no occlusion is
+worked out by hand, and every element keeps the id it was given, so the file
 opens in Inkscape as named objects. Mathematical labels are typeset by TeX
 through [VecTeX](https://github.com/maiani/vectex) and held upright at their
 points by [slots](scenes.md#anchoring-upright-content).
@@ -75,11 +75,12 @@ angles are [`arc_shape`](shapes.md#arcs-and-helices) arcs in their own planes.
 
 ![A gapped Dirac cone](gallery/dirac_cone.svg)
 
-A gapped Dirac cone, E = ±√(k² + Δ²), with a chemical potential cutting the upper
-band. Both bands are meshes from [`surface_faces`](shapes.md#surfaces), coloured
-by energy, sorted together with the axes and the Fermi circle, which are thin
-[tubes](scenes.md#curved-solids). The energy axis passes behind the front wall of
-the upper band and shows again inside it, with no layer assigned by hand.
+A gapped Dirac cone, E = ±√(k² + Δ²), with a chemical potential cutting the
+upper band. Both bands are meshes from [`surface_faces`](shapes.md#surfaces),
+coloured by energy, sorted together with the axes and the Fermi circle, which
+are thin [tubes](scenes.md#curved-solids). The energy axis passes behind the
+front wall of the upper band and shows again inside it, with no layer assigned
+by hand.
 
 `examples/dirac_cone.py`
 
@@ -110,15 +111,15 @@ passes behind the core and comes round in front of it again.
 
 A minimal Kitaev chain, after Dvir et al., Nature 614, 445 (2023): an InSb
 nanowire on seven bottom finger gates, two quantum dots coupled through a
-grounded Al shell, Cr/Au contacts draped across the wire, and a pair of
-Majorana modes, one on each dot. The wire and every film are cross-sections
-[extruded](shapes.md#extrusions) along `x`: the Al is a shell on the three facets that face its evaporation
-source plus a slab on the dielectric, and each contact a shell over the wire
-plus a pad on either side. They share a
+grounded Al shell, Cr/Au contacts draped across the wire, and a pair of Majorana
+modes, one on each dot. The wire and every film are cross-sections
+[extruded](shapes.md#extrusions) along `x`: the Al is a shell on the three
+facets that face its evaporation source plus a slab on the dielectric, and each
+contact a shell over the wire plus a pad on either side. They share a
 [depth-sorted layer](scenes.md#sorting-by-depth), since which contact hides
 which part of the wire depends on the side the camera is on; the wire's facets
-under a film are left out, so no two faces lie flush against each other. Every kind of
-object carries a [class](scenes.md#classes) — `.gate`, `.plunger`,
+under a film are left out, so no two faces lie flush against each other. Every
+kind of object carries a [class](scenes.md#classes) — `.gate`, `.plunger`,
 `.superconductor`, `.lead` — so all the gates select together in an editor.
 
 `examples/kitaev_chain.py`
@@ -128,11 +129,11 @@ object carries a [class](scenes.md#classes) — `.gate`, `.plunger`,
 ![The three mirror planes of a cubic cell](gallery/mirror_planes.svg)
 
 The three mirror planes of a cubic cell, crossing at its centre. Each plane is
-partly in front of and partly behind each of the others — a cycle that no order of
-drawing whole planes gets right. In a
-[depth-sorted layer](scenes.md#sorting-by-depth) each plane is clipped to what shows
-of it, the body diagonal is dashed exactly where a plane hides it, and the cell's
-dashed back edges disappear where the planes cover them.
+partly in front of and partly behind each of the others — a cycle that no order
+of drawing whole planes gets right. In a
+[depth-sorted layer](scenes.md#sorting-by-depth) each plane is clipped to what
+shows of it, the body diagonal is dashed exactly where a plane hides it, and the
+cell's dashed back edges disappear where the planes cover them.
 
 `examples/mirror_planes.py`
 

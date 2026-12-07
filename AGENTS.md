@@ -22,28 +22,30 @@ on its own side.
 - Keep the three-way split, and do not let it blur:
   - `shapes.py` knows numbers only — world-space arrays and `Face` records. No
     camera, no style, no SVG import.
-  - `outlines.py` builds 2D footprints and cross-sections. `Region(exterior,
-    holes)` explicitly distinguishes one connected region from a list of
-    disconnected regions. Plain point arrays remain shorthand for one boundary.
-    The private `_planar.py` centralizes planar validation, region reconstruction,
-    and clipping with Shapely; `shapes.py` delegates topology to it. Shapely is
-    also used by `outlines.py` and `_occlusion.py`, never exposed in the public API.
+  - `outlines.py` builds 2D footprints and cross-sections.
+    `Region(exterior, holes)` explicitly distinguishes one connected region from
+    a list of disconnected regions. Plain point arrays remain shorthand for one
+    boundary. The private `_planar.py` centralizes planar validation, region
+    reconstruction, and clipping with Shapely; `shapes.py` delegates topology to
+    it. Shapely is also used by `outlines.py` and `_occlusion.py`, never exposed
+    in the public API.
   - `camera.py` defines what a camera *is*: `Camera` (the abstract contract) and
     `ParallelCamera` (the affine machinery). Back-face culling lives here
     because it is a camera question, not a scene one.
   - `projections.py` holds the concrete projections: `OrthographicCamera` and
     `ObliqueCamera`.
   - The built-in engine and its canvases, visibility, and line-art code live in
-    `vecview.rendering.python`. The public engine contract in `vecview.rendering`
-    accepts a batch of sampled operations and returns bounds and a layered drawing.
-  - Only the rendering modules build `svg` elements: `scene.py` and the
-    private `_elements.py` and Python engine modules (`_svg.py`, `_canvas.py`,
+    `vecview.rendering.python`. The public engine contract in
+    `vecview.rendering` accepts a batch of sampled operations and returns bounds
+    and a layered drawing.
+  - Only the rendering modules build `svg` elements: `scene.py` and the private
+    `_elements.py` and Python engine modules (`_svg.py`, `_canvas.py`,
     `_solids.py` and the perspective canvases), and for animation
     `animation/_svg.py` and `animation/_refs.py`. `_drawing.py` imports it only
     to check what `slot` is given, and `_occlusion.py` only for a type.
     `shapes.py`, `camera.py`, `projections.py`, `_place.py`,
-    `_solid_drawing.py`, `_planar.py`, `_tracks.py`, `animation/_transforms.py`, `_face.py`,
-    `_cut.py`, and `_line_art.py` never do.
+    `_solid_drawing.py`, `_planar.py`, `_tracks.py`, `animation/_transforms.py`,
+    `_face.py`, `_cut.py`, and `_line_art.py` never do.
   - `shapes.py` re-exports `Face` from `_face.py`, which `_cut.py` (cutting a
     solid open) shares, and `cut` from `_cut.py`. `_line_art.py` decides which
     edges of a faceted solid to ink from which faces face the camera, which the
@@ -63,8 +65,8 @@ on its own side.
   stage over every pair -- because per-call overhead, not GEOS, was most of the
   time; keep new stages batched. Pairs keep the order the tree returns them in,
   which fixes the order of everything built from them and so the output bytes.
-- `_vec.py` and `_types.py` are private. Re-export from `__init__.py` what should
-  be public; `unit` is the only helper promoted so far.
+- `_vec.py` and `_types.py` are private. Re-export from `__init__.py` what
+  should be public; `unit` is the only helper promoted so far.
 - Geometry that needs a camera to be computed does not belong in `shapes.py`.
 - Angles are degrees at every public boundary, radians nowhere.
 - Keep the camera hierarchy honest. `Camera` promises only `project`, `at`,
@@ -84,12 +86,12 @@ on its own side.
 - `Scene` records objects and nothing else; it never projects. Every public
   drawing method validates what it can without a camera and appends one record.
   The Python engine replays each record onto a fresh canvas for the resolved
-  camera. Keep scene and animation code independent of the canvas implementation.
-  Camera-dependent work and errors belong in the canvas. A canvas never records,
-  so its methods may call each other freely. `_Canvas` (`_canvas.py`) has the layer stack, exact
-  visibility, and the flat calls; `_SolidCanvas` (`_solids.py`) adds the curved
-  solids and is the canvas a render uses. `_svg.py` holds the SVG emission
-  helpers both share.
+  camera. Keep scene and animation code independent of the canvas
+  implementation. Camera-dependent work and errors belong in the canvas. A
+  canvas never records, so its methods may call each other freely. `_Canvas`
+  (`_canvas.py`) has the layer stack, exact visibility, and the flat calls;
+  `_SolidCanvas` (`_solids.py`) adds the curved solids and is the canvas a
+  render uses. `_svg.py` holds the SVG emission helpers both share.
 - The world-space drawing calls live on private bases, split as the canvases
   are: `_Drawing` (`_drawing.py`) has the flat calls and the recording and
   track replay; `_SolidDrawing` (`_solid_drawing.py`, with `Part`) adds the
@@ -128,16 +130,17 @@ Do not add these without the user changing the design first:
   enforces it. The last two are required because robust polygon clipping and
   sub-pixel contours -- exact visibility, booleans on outlines -- are not worth
   reimplementing. There are no runtime extras.
-- **Shading, materials, or lighting models.** This draws schematics, not renders.
-  `highlight=` gradients are a fill style fixed on screen, with no light
-  direction; keep them that way.
+- **Shading, materials, or lighting models.** This draws schematics, not
+  renders. `highlight=` gradients are a fill style fixed on screen, with no
+  light direction; keep them that way.
 
 ## Development
 
 - Supported Python: 3.12 and newer.
 - `uv sync --all-extras` for a full environment.
-- Run `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check`,
-  and `uv run pytest` before reporting a change complete.
+- Run `uv run ruff format --check .`, `uv run ruff check .`,
+  `uv run rumdl check .`, `uv run ty check`, and `uv run pytest` before
+  reporting a change complete.
 - Typing serves the code, not the other way round. Type public signatures and
   what types naturally, and keep `ty check` passing; where precise types would
   contort the code -- a decorator that changes what a parameter accepts, say --
@@ -145,20 +148,22 @@ Do not add these without the user changing the design first:
   Python floor for typing features.
 - Run `uv run python examples/slab_polarizer.py --projection all`,
   `uv run python examples/altermagnetic_dot.py --projection all`, and
-  `uv run python examples` after touching geometry or projection, and
-  look at `examples/out/*.png` after touching a solid, an outline, or
-  the depth sort. Refresh `docs/gallery/` with `--docs` when a figure changes. It is the realistic end-to-end check, and it renders
-  pictures whose correctness is visible. Mirrored or upside-down content, or a
-  beam that misses the slab, is the usual symptom of a projection bug.
+  `uv run python examples` after touching geometry or projection, and look at
+  `examples/out/*.png` after touching a solid, an outline, or the depth sort.
+  Refresh `docs/gallery/` with `--docs` when a figure changes. It is the
+  realistic end-to-end check, and it renders pictures whose correctness is
+  visible. Mirrored or upside-down content, or a beam that misses the slab, is
+  the usual symptom of a projection bug.
 - Keep output deterministic: layer ties resolve by insertion order, coordinates
-  are rounded on emission. Byte-identical output is what keeps a figure diffable.
+  are rounded on emission. Byte-identical output is what keeps a figure
+  diffable.
 
 ## Examples
 
-The examples -- `examples/*.py`, `examples/README.md`, and `docs/readme_figure.py`
--- are the showcase. People read them to learn the library, so they must read as
-the obvious way to draw the figure, not as a record of how it was first got to
-work.
+The examples -- `examples/*.py`, `examples/README.md`, and
+`docs/readme_figure.py` -- are the showcase. People read them to learn the
+library, so they must read as the obvious way to draw the figure, not as a
+record of how it was first got to work.
 
 - After adding a public function or parameter, go through every example and use
   it wherever it makes the code shorter or clearer, in the same piece of work.
@@ -191,8 +196,8 @@ work.
 
 ## Documentation
 
-Documentation is part of every change, not a follow-up. A change is not complete,
-and must not be committed, until the documentation agrees with it.
+Documentation is part of every change, not a follow-up. A change is not
+complete, and must not be committed, until the documentation agrees with it.
 
 - Every user-visible change -- a new call or parameter, a changed default or
   behaviour, a new error, a renamed id -- updates, in the same commit: the
@@ -216,5 +221,5 @@ and must not be committed, until the documentation agrees with it.
   needed.
 - `pyproject.toml` is canonical for Python metadata.
 - Do not commit, tag, upload, or publish unless the user explicitly asks.
-- Before 1.0, make API changes directly: update consumers, tests, and docs in the
-  same change. No compatibility aliases or deprecated wrappers.
+- Before 1.0, make API changes directly: update consumers, tests, and docs in
+  the same change. No compatibility aliases or deprecated wrappers.
