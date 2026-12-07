@@ -12,17 +12,40 @@ It renders with the scene's active camera, `scene.camera`, and the scene's own
 object with a `to_svg_document()` method can place a scene without VecView
 knowing anything about it, and without VecView gaining a dependency.
 
-A consumer that caches renders can ask a static scene for a content key,
-`scene.svg_cache_key()`, and reuse the SVG it stored under an equal key. The
-key covers the active camera, page settings, drawing operations, and renderer
-versions. An svg.py element given to `add`, `add_def` or `slot`, such as a
-prerendered label or a pattern, counts by its markup, which is what the
-document holds. Scenes with animation tracks, custom cameras or engines, or
-inputs of any other type return `None` and render afresh.
+A static scene with a built-in camera and engine keeps the document that
+`to_svg_document()` returns and `save()` writes on disk, so a later process
+gets the same bytes without projecting again. The cache is on by default, in
+the platform cache folder: `~/.cache/vecview` on Linux,
+`~/Library/Caches/vecview` on macOS, and `%LOCALAPPDATA%\vecview` on Windows.
+`SVG_CACHE_DIR` names another folder, whose `vecview/` subfolder then holds
+the records, and `SVG_CACHE_DIR=off` turns the cache off. VecTeX reads the
+same variable.
 
-The renderer version is VecView's release number. A checkout of unreleased
-work reports the last release, so its keys do not change with its code: clear
-a consumer's cache after changing VecView itself.
+A record is reused only while the camera, the page settings, every recorded
+drawing operation, VecView's own code, by a digest of its installed files, and
+the versions of Python, NumPy, Shapely, GEOS, contourpy, and svg.py are
+unchanged. An svg.py element given to `add`, `add_def`, or `slot`, such as a
+prerendered label, counts by its markup. Animated scenes, custom cameras and
+engines, and inputs of other types render afresh. `render()` always returns a
+fresh, editable drawing. Beyond 256 MiB, the least recently used records are
+removed.
+
+`render_cache()` sets the cache for a block of code:
+
+```python
+from vecview import render_cache
+
+with render_cache("refresh"):
+    scene.save("device.svg")  # projected afresh, record replaced
+with render_cache("off"):
+    scene.save("draft.svg")  # neither read nor stored
+```
+
+With `SVG_CACHE_DIR=off`, a block caches only if it names its own `cache_dir`,
+so the variable reliably turns caching off for tests and benchmarks. `"use"`,
+the default mode, reuses records and stores misses. A block without `cache_dir`
+keeps the enclosing directory, and leaving a block restores the enclosing
+settings.
 
 ## What a consumer needs from the document
 

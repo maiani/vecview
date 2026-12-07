@@ -28,6 +28,7 @@ from __future__ import annotations
 from vecview import animation as animation
 from vecview import outlines as outlines
 from vecview import rendering as rendering
+from vecview._cache_policy import render_cache
 from vecview._types import Region
 from vecview._vec import unit
 from vecview.animation import Animation
@@ -97,6 +98,7 @@ __all__ = [
     "path_arrow_shape",
     "prism_faces",
     "rect_shape",
+    "render_cache",
     "rendering",
     "revolve",
     "sine_ribbon",

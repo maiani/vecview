@@ -9,10 +9,13 @@ Planned version: 0.7.0 (beta).
 
 ### Added
 
-- Static scenes expose `Scene.svg_cache_key()` for reusing their SVG across
-  renders. The key covers the active camera and recorded geometry and styles,
-  and an svg.py element given to `add`, `add_def` or `slot` by its markup, so
-  a scene with prerendered labels or patterns can be reused too.
+- Static scenes keep the document `to_svg_document()` returns and `save()`
+  writes in a disk cache, on by default in the platform cache folder
+  (`~/.cache/vecview` on Linux), so a rebuild skips projection. The key
+  covers the scene, its camera and page, a digest of VecView's own files, and
+  the library versions. `SVG_CACHE_DIR` moves the cache or, set to `off`,
+  turns it off; VecTeX reads the same variable. `render_cache("use" |
+  "refresh" | "off", cache_dir=...)` sets it for a block of code.
 - Select a render engine with `Scene(engine=...)` or switch an existing scene
   with `scene.engine`. The built-in `vecview.rendering.python.PythonEngine`
   and replacement engines share one interface for bounds, stills and animation.

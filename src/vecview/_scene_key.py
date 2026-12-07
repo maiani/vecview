@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import marshal
-import sys
 from functools import cache
 from importlib.metadata import version
 from typing import Any
@@ -13,6 +12,7 @@ import numpy as np
 import shapely
 import svg
 
+from vecview._cache_policy import renderer_identity
 from vecview._face import Face
 from vecview._types import Region
 from vecview.rendering import DrawCall
@@ -25,7 +25,8 @@ def _renderer_version() -> tuple[str, ...]:
     return (
         "static-scene-v1",
         __version__,
-        sys.version,
+        renderer_identity(),
+        version("contourpy"),
         np.__version__,
         shapely.__version__,
         shapely.geos_version_string,

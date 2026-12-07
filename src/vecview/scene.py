@@ -258,7 +258,7 @@ class Scene(_SolidDrawing):
             return None
         return self.to_svg_document()
 
-    def svg_cache_key(self) -> bytes | None:
+    def _cache_key(self, camera_ref: CameraRef | None = None) -> bytes | None:
         """A content key for this static SVG, or None when a fresh render is needed.
 
         Covers the active camera, page settings, recorded operations and renderer
@@ -278,7 +278,7 @@ class Scene(_SolidDrawing):
             or self._animated
         ):
             return None
-        camera = self.camera
+        camera = self._view(camera_ref)
         if type(camera) not in (OrthographicCamera, ObliqueCamera, PerspectiveCamera):
             return None
         return scene_key(
@@ -299,7 +299,21 @@ class Scene(_SolidDrawing):
         document credits VecView in a Dublin Core ``<metadata>`` block, which
         :meth:`render` leaves out of the drawing it returns.
         """
-        return document_text(self.render())
+        return self._document(None)
+
+    def _document(self, camera: CameraRef | None) -> str:
+        from vecview._cache_policy import settings
+        from vecview._svg_cache import document
+
+        mode, root = settings()
+        if root is not None:
+            try:
+                key = self._cache_key(camera)
+            except OSError:
+                key = None
+            if key is not None:
+                return document(root, mode, key, lambda: document_text(self.render(camera)))
+        return document_text(self.render(camera))
 
     def save(self, path: str | Path, camera: CameraRef | None = None) -> Path:
         """Write the document rendered by ``camera`` (default: the active one); return the path.
@@ -310,7 +324,7 @@ class Scene(_SolidDrawing):
         assembles the final page.
         """
         out = Path(path)
-        out.write_text(document_text(self.render(camera)), encoding="utf-8")
+        out.write_text(self._document(camera), encoding="utf-8")
         return out
 
     # --- drawing ----------------------------------------------------------
